@@ -1,3 +1,3 @@
 # SK Vision
 
-Phone mixed reality in the browser: camera passthrough, MediaPipe hand tracking, floating YouTube screen.
+Un « visionOS de poche » dans le navigateur : caméra en transparence (0,5× ou 1×), suivi des mains, fenêtres flottantes en verre liquide, Accueil, Centre de contrôle, environnements (Espace, Crépuscule, Aurore), curseur de tête et mode casque VR.
