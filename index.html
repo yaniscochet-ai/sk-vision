@@ -482,7 +482,8 @@ const cc = makePanel(`
   <div class="csec">Luminosité de la pièce</div>
   <div class="crow"><button class="rb" data-act="dimD" data-v="-.1">−</button><div class="dimbar"><i class="dimI"></i></div><button class="rb" data-act="dimD" data-v=".1">+</button></div>
   <div class="csec">Casque</div>
-  <div class="crow"><button data-act="vrD" data-v="3">Écart −</button><button data-act="vrD" data-v="-3">Écart +</button><button data-act="vrS" data-v="-.05">Taille −</button><button data-act="vrS" data-v=".05">Taille +</button><button data-act="vrAuto">Auto</button></div>`, 640, 'ccp', 1500);
+  <div class="crow"><button data-act="vrD" data-v="3">Écart −</button><button data-act="vrD" data-v="-3">Écart +</button><button data-act="vrS" data-v="-.05">Taille −</button><button data-act="vrS" data-v=".05">Taille +</button><button data-act="vrAuto">Auto</button></div>
+  <div class="crow" style="margin-top:16px"><button data-act="ccClose" class="tint" style="flex:1">Fermer</button></div>`, 640, 'ccp', 1500);
 cc.element.hidden = true;
 const ENVS = [['room', 'Passthrough', 'linear-gradient(135deg,#7d8ba3,#2a3342)'], ['space', 'Espace', 'radial-gradient(circle at 30% 30%,#4a3aa8,#03050b 72%)'],
   ['dusk', 'Crépuscule', 'linear-gradient(#2b2d6e,#b45a8e 60%,#ff9a5c)'], ['aurora', 'Aurore', 'linear-gradient(#04101f,#0c6b55 70%,#52ffb0)']];
@@ -497,14 +498,14 @@ const APPS = [
 const SVG_APPS = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>';
 const SVG_ENV = '<svg viewBox="0 0 24 24"><path d="M3 19 9.5 8l4 6 2.5-3.5L21 19z"/><circle cx="17" cy="6" r="1.8"/></svg>';
 const home = makePanel(`<div class="home">
-  <div class="htabs"><button class="sel" data-act="hTab" data-t="apps" data-keep aria-label="Apps">${SVG_APPS}</button><button data-act="hTab" data-t="envs" data-keep aria-label="Environnements">${SVG_ENV}</button></div>
+  <div class="htabs"><button class="sel" data-act="hTab" data-t="apps" data-keep aria-label="Apps">${SVG_APPS}</button><button data-act="hTab" data-t="envs" data-keep aria-label="Environnements">${SVG_ENV}</button><button data-act="homeClose" data-keep aria-label="Fermer">✕</button></div>
   <div><div class="appgrid">${APPS.map(([n, ic, c, a, u]) => `<button class="appt" data-act="${a}" ${u ? `data-u="${u}"` : ''}><span class="ico" style="--c:${c}">${ic}</span>${n}</button>`).join('')}</div>
   <div class="envgrid" hidden>${ENVS.map(([id, n, bg]) => `<button class="envt${id === 'room' ? ' sel' : ''}" data-act="env" data-e="${id}" data-keep style="--bg:${bg}">${n}</button>`).join('')}</div></div>
 </div>`, 740, 'homep', 1500);
 home.element.hidden = true;
 function ccToggle(){ if (cc.element.hidden){ front(cc); vrInfo(); } else cc.element.hidden = true; }
 function homeToggle(){ if (home.element.hidden) front(home); else home.element.hidden = true; }
-function vrHelp(){ try { if (localStorage.skvrSeen) return; localStorage.skvrSeen = '1'; } catch {} front(cc); vrInfo(); }
+function vrHelp(){ try { if (localStorage.skvrSeen) return; localStorage.skvrSeen = '1'; } catch {} front(cc); vrInfo(); cc._used = false; setTimeout(() => { if (!cc._used) cc.element.hidden = true; }, 20000); }
 
 /* with the wide lens everything looks smaller, so screens come closer to keep the same apparent size */
 function place(o, dir, dist){ o.position.copy(dir).normalize().multiplyScalar(dist * lensZ); o.lookAt(0, 0, 0); }
@@ -824,7 +825,7 @@ const acts = {
   vrD: e => { vrCfg.d = Math.max(0, Math.min(innerWidth / 4, vrGetD() + +e.dataset.v)); vrStyle(); vrInfo(); },
   vrS: e => { vrCfg.s = Math.max(.5, Math.min(1.2, Math.round((vrCfg.s + +e.dataset.v) * 100) / 100)); vrStyle(); vrInfo(); },
   vrAuto: () => { vrCfg.d = null; vrCfg.s = .9; vrStyle(); vrInfo(); },
-  home: () => homeToggle(), cc: () => ccToggle(),
+  home: () => homeToggle(), cc: () => ccToggle(), ccClose: () => { cc.element.hidden = true; }, homeClose: () => { home.element.hidden = true; },
   hTab: e => { const envs = e.dataset.t === 'envs'; q(home, '.appgrid').hidden = envs; q(home, '.envgrid').hidden = !envs; home.element.querySelectorAll('.htabs button').forEach(b => b.classList.toggle('sel', b === e)); },
   env: e => setWorld(e.dataset.e),
   dimD: e => setDim(dim - +e.dataset.v),
@@ -892,6 +893,7 @@ const acts = {
 };
 function run(b){
   b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 180);
+  if (b.closest('.ccp')) cc._used = true;
   const inHome = !!b.closest('.homep') && !b.hasAttribute('data-keep');
   const f = acts[b.dataset.act]; f && f(b);
   if (inHome) home.element.hidden = true;
