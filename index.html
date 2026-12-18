@@ -484,6 +484,7 @@ const cc = makePanel(`
   <div class="cgrid">
     <button class="ctile" data-act="vrToggle" data-t="vr"><i>🥽</i>Mode casque</button>
     <button class="ctile" data-act="lens" data-t="lens"><i>◎</i><span class="lensB">Caméra 0,5×</span></button>
+    <button class="ctile" data-act="jarvis" data-t="jarvis"><i>◈</i>Jarvis</button>
     <button class="ctile" data-act="gaze" data-t="gaze"><i>◉</i>Clic au regard</button>
     <button class="ctile" data-act="skel" data-t="skel"><i>✋</i>Mains</button>
     <button class="ctile" data-act="recenter"><i>⌖</i>Recentrer</button>
@@ -506,7 +507,7 @@ const APPS = [
   ['Ballons', '🎈', '#ff9f0a', 'game'], ['Objets 3D', '🧊', '#32ade6', 'obj'], ['Météo', '☀', '#ffb340', 'wxHere'],
   ['Instagram', '◎', '#c13584', 'ext', 'https://instagram.com'], ['X', '𝕏', '#1c1c1e', 'ext', 'https://x.com'], ['Bourse', '📈', '#30b050', 'stHere'],
   ['Netflix', 'N', '#e50914', 'ext', 'https://www.netflix.com'], ['Capture', '📸', '#ff7a1a', 'snap'], ['PS5', '🎮', '#2f5bd3', 'psHere'],
-  ['Réglages', '⚙', '#636366', 'cc'], ['Casque', '🥽', '#5e5ce6', 'vrToggle'], ['Horloge', '🕐', '#5b5b66', 'clockHere'], ['Aide', '✋', '#6e56cf', 'infoHere']
+  ['Réglages', '⚙', '#636366', 'cc'], ['Casque', '🥽', '#5e5ce6', 'vrToggle'], ['Horloge', '🕐', '#5b5b66', 'clockHere'], ['Aide', '✋', '#6e56cf', 'infoHere'], ['Jarvis', '◈', '#0a9fc2', 'jarvis']
 ];
 const SVG_APPS = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>';
 const SVG_ENV = '<svg viewBox="0 0 24 24"><path d="M3 19 9.5 8l4 6 2.5-3.5L21 19z"/><circle cx="17" cy="6" r="1.8"/></svg>';
@@ -849,11 +850,12 @@ const acts = {
   hTab: e => { const envs = e.dataset.t === 'envs'; q(home, '.apages').hidden = envs; q(home, '.pdots').hidden = envs; q(home, '.envgrid').hidden = !envs; home.element.querySelectorAll('.htabs [data-t]').forEach(b => b.classList.toggle('sel', b === e)); },
   hPage: e => { const p = +e.dataset.p; home.element.querySelectorAll('.apage').forEach(g => { g.hidden = +g.dataset.p !== p; }); home.element.querySelectorAll('.pdots button').forEach(b => b.classList.toggle('on', b === e)); },
   clockHere: () => front(clock), infoHere: () => front(info),
+  jarvis: () => { if (jv.on){ jvStop(); toast('Jarvis désactivé'); } else if (jvStart()){ jvWake('Dis « Jarvis » pour me réveiller'); toast('Jarvis écoute : dis « Jarvis »'); } ccSync(); },
   env: e => setWorld(e.dataset.e),
   dimD: e => setDim(dim - +e.dataset.v),
   gaze: () => { gazeOn = !gazeOn; try { localStorage.setItem('skvGaze', gazeOn ? '1' : ''); } catch {} ccSync(); toast(gazeOn ? 'Clic au regard : fixe un bouton 1 s' : 'Clic au regard désactivé'); },
   winClose: e => { const o = e.closest('.panel')._obj; o.element.hidden = true; if (o === vid) ytCmd('pauseVideo'); if (o === sp && spCtl && !spPaused) spCtl.pause(); if (flatO === o) flatOff(); },
-  kMic: () => { const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return toast('Dictée indisponible sur ce navigateur');
+  kMic: () => { if (jv.on) return toast('Désactive Jarvis pour dicter'); const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return toast('Dictée indisponible sur ce navigateur');
     const r = new R(); r.lang = 'fr-FR'; r.onresult = ev => { kText += ev.results[0][0].transcript; kShow(); }; r.onerror = () => toast('Dictée impossible'); try { r.start(); toast('Je t\'écoute…'); } catch {} },
   lens: () => setLens(lensPref < 1 ? 1 : .5),
   play: () => ytCmd(ytState === 1 ? 'pauseVideo' : 'playVideo'),
@@ -1258,6 +1260,95 @@ function snapshot(){
   };
 }
 
+/* ---------- Jarvis mode: say "Jarvis" and a hologram wakes up in the middle of the screen (no AI connected yet) ---------- */
+const jv = {on: false, rec: null, st: 'idle', k: 0, text: '', reply: '', heard: 0, ac: null,
+  parts: Array.from({length: 46}, () => ({a: Math.random() * 6.283, r: .3 + Math.random() * .8, s: (Math.random() - .5) * .8, z: Math.random()}))};
+const WAKE = /j[ao]rv[iy][cs]|jarvi|gervais|djarvis|charvis/;   // "Jarvis" as the French recogniser tends to write it
+const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function jvBeep(up){
+  try {
+    const a = jv.ac || (jv.ac = new (window.AudioContext || window.webkitAudioContext)()), o = a.createOscillator(), g = a.createGain(), n = a.currentTime;
+    o.type = 'sine'; o.frequency.setValueAtTime(up ? 440 : 1100, n); o.frequency.exponentialRampToValueAtTime(up ? 1320 : 330, n + .22);
+    g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(.16, n + .04); g.gain.exponentialRampToValueAtTime(.0001, n + .3);
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(n + .32);
+  } catch {}
+}
+function jvWake(text){ if (jv.st !== 'active') jvBeep(true); jv.st = 'active'; jv.heard = performance.now(); jv.reply = ''; jv.text = text || 'À votre service.'; }
+function jvSleep(){ if (jv.st === 'active') jvBeep(false); jv.st = 'idle'; jv.reply = ''; }
+function jvStart(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ toast('Reconnaissance vocale indisponible (active Siri et la dictée dans Réglages)'); return false; }
+  if (jv.rec) jvStop();
+  jv.on = true;
+  const r = jv.rec = new SR(); r.lang = 'fr-FR'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
+  r.onresult = ev => {
+    for (let i = ev.resultIndex; i < ev.results.length; i++){
+      const res = ev.results[i]; let txt = '';
+      for (let j = 0; j < res.length; j++) txt += ' ' + res[j].transcript;
+      const m = norm(txt).match(WAKE), said = m ? txt.slice(m.index + m[0].length).replace(/^[\s,.!?:;-]+/, '').trim() : txt.trim();
+      if (jv.st !== 'active'){ if (m) jvWake(said ? '« ' + said + ' »' : 'À votre service.'); else continue; }
+      else if (said){ jv.text = '« ' + said + ' »'; jv.heard = performance.now(); }
+      if (res.isFinal && said && jv.st === 'active'){ jv.reply = "IA pas encore connectée"; jv.heard = performance.now(); }
+    }
+  };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){ jvStop(); toast('Micro refusé : autorise-le dans Safari'); ccSync(); } };
+  r.onend = () => { if (jv.on && jv.rec === r) setTimeout(() => { try { r.start(); } catch {} }, 250); };
+  try { r.start(); } catch {}
+  return true;
+}
+function jvStop(){ jv.on = false; jv.st = 'idle'; const r = jv.rec; jv.rec = null; try { r && r.stop(); } catch {} }
+window.skJarvis = {wake: jvWake, sleep: jvSleep, start: jvStart, stop: jvStop};
+const easeBack = x => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
+function spaced(txt, x, y, sp){
+  const w = [...txt].map(c => fx.measureText(c).width + sp), tot = w.reduce((a, b) => a + b, 0) - sp; let px = x - tot / 2;
+  [...txt].forEach((c, i) => { fx.fillText(c, px + w[i] / 2 - sp / 2 + (i ? 0 : 0), y); px += w[i]; });
+}
+function drawJarvis(dt, t){
+  const on = jv.on && jv.st === 'active';
+  jv.k += ((on ? 1 : 0) - jv.k) * Math.min(1, dt * (on ? 4 : 5));
+  if (on && performance.now() - jv.heard > (jv.reply ? 4500 : 8000)) jvSleep();
+  const k = jv.k; if (k < .01) return;
+  const cx = W / 2, cy = H / 2 - H * .03, R = Math.min(W, H) * .3 * (.55 + .45 * easeBack(Math.min(1, k))),
+    a = Math.min(1, k * 1.4) * (.94 + .06 * Math.sin(t * 47) - (Math.random() < .02 ? .3 : 0)), C = al => `rgba(94,224,255,${(al * a).toFixed(3)})`;
+  fx.save(); fx.translate(cx, cy); fx.globalCompositeOperation = 'lighter'; fx.lineCap = 'round';
+  let g = fx.createRadialGradient(0, 0, 0, 0, 0, R * 1.7); g.addColorStop(0, C(.3)); g.addColorStop(.55, C(.1)); g.addColorStop(1, C(0));
+  fx.fillStyle = g; fx.beginPath(); fx.arc(0, 0, R * 1.7, 0, 6.283); fx.fill();
+  fx.strokeStyle = C(.9); fx.lineWidth = 2; fx.beginPath(); fx.arc(0, 0, R, 0, 6.283); fx.stroke();
+  fx.save(); fx.rotate(t * .15);
+  for (let i = 0; i < 72; i++){ const an = i / 72 * 6.283, l = i % 6 ? R * .035 : R * .08; fx.strokeStyle = C(i % 6 ? .55 : .95); fx.lineWidth = i % 6 ? 1.4 : 2.5;
+    fx.beginPath(); fx.moveTo(Math.cos(an) * R, Math.sin(an) * R); fx.lineTo(Math.cos(an) * (R - l), Math.sin(an) * (R - l)); fx.stroke(); }
+  fx.restore();
+  fx.save(); fx.rotate(-t * .4); fx.setLineDash([R * .09, R * .05]); fx.strokeStyle = C(.7); fx.lineWidth = 3; fx.beginPath(); fx.arc(0, 0, R * .86, 0, 6.283); fx.stroke(); fx.restore();
+  [[.74, 1, 1.9, 5, .85], [.66, -1.4, 1.2, 4, .6], [.58, 2.2, 2.4, 3, .9]].forEach(([rr, sp, len, lw, al], i) => {
+    fx.save(); fx.rotate(t * sp + i * 2); fx.strokeStyle = C(al); fx.lineWidth = lw; fx.beginPath(); fx.arc(0, 0, R * rr, 0, len); fx.stroke(); fx.restore(); });
+  for (let h = 0; h < 2; h++){ fx.save(); fx.rotate((h ? -1 : 1) * t * .5); fx.strokeStyle = C(.5); fx.lineWidth = 1.6; fx.beginPath();
+    for (let i = 0; i <= 6; i++){ const an = i / 6 * 6.283, rr = R * (h ? .44 : .5); i ? fx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr) : fx.moveTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+    fx.stroke(); fx.restore(); }
+  const amp = .45 + .55 * Math.abs(Math.sin(t * 3.1) * Math.sin(t * 1.7));
+  fx.strokeStyle = C(.85); fx.lineWidth = 2;
+  for (let i = 0; i < 64; i++){ const an = i / 64 * 6.283, n = (Math.sin(i * 1.7 + t * 6) + Math.sin(i * .6 - t * 4.3) + 2) / 4, l = R * (.05 + .17 * n * amp);
+    fx.beginPath(); fx.moveTo(Math.cos(an) * R * .3, Math.sin(an) * R * .3); fx.lineTo(Math.cos(an) * (R * .3 + l), Math.sin(an) * (R * .3 + l)); fx.stroke(); }
+  const pulse = 1 + .08 * Math.sin(t * 5);
+  g = fx.createRadialGradient(0, 0, 0, 0, 0, R * .26 * pulse); g.addColorStop(0, `rgba(255,255,255,${a.toFixed(3)})`); g.addColorStop(.35, C(.9)); g.addColorStop(1, C(0));
+  fx.fillStyle = g; fx.beginPath(); fx.arc(0, 0, R * .26 * pulse, 0, 6.283); fx.fill();
+  for (let i = 0; i < 3; i++){ const ph = (t * .5 + i / 3) % 1; fx.strokeStyle = C((1 - ph) * .5); fx.lineWidth = 2; fx.beginPath(); fx.arc(0, 0, R * (.25 + ph * .75), 0, 6.283); fx.stroke(); }
+  for (const p of jv.parts){ p.a += p.s * dt; const rr = R * (p.r + .04 * Math.sin(t * 2 + p.z * 9)); fx.fillStyle = C(.4 + .5 * Math.abs(Math.sin(t * 3 + p.z * 20)));
+    fx.beginPath(); fx.arc(Math.cos(p.a) * rr, Math.sin(p.a) * rr, 1.4 + p.z * 1.6, 0, 6.283); fx.fill(); }
+  fx.save(); fx.beginPath(); fx.arc(0, 0, R * 1.02, 0, 6.283); fx.clip();
+  fx.fillStyle = C(.07); for (let y = -R; y < R; y += 4) fx.fillRect(-R, y, R * 2, 1.2);
+  const sy = (((t * .55) % 1) * 2 - 1) * R; g = fx.createLinearGradient(0, sy - R * .18, 0, sy + R * .02); g.addColorStop(0, C(0)); g.addColorStop(1, C(.35));
+  fx.fillStyle = g; fx.fillRect(-R, sy - R * .18, R * 2, R * .2);
+  fx.restore();
+  fx.globalCompositeOperation = 'source-over'; fx.textAlign = 'center'; fx.textBaseline = 'middle';
+  fx.shadowColor = 'rgba(94,224,255,.9)'; fx.shadowBlur = 12;
+  fx.font = `700 ${Math.max(12, R * .13)}px ui-monospace,SFMono-Regular,Menlo,monospace`; fx.fillStyle = `rgba(200,248,255,${a.toFixed(3)})`;
+  spaced('J.A.R.V.I.S', 0, R * 1.2, R * .05);
+  fx.font = `500 ${Math.max(11, R * .1)}px -apple-system,system-ui,sans-serif`; fx.fillStyle = `rgba(150,235,255,${(a * .95).toFixed(3)})`;
+  const line = jv.reply || jv.text, sub = line.length > 40 ? line.slice(0, 39) + '…' : line;
+  fx.fillText(sub, 0, R * 1.2 + Math.max(18, R * .2));
+  fx.restore();
+}
+
 /* ---------- main loop ---------- */
 let prev = performance.now();
 function loop(now){
@@ -1269,13 +1360,13 @@ function loop(now){
   if (touchTip) tips.push(touchTip);
   updGame(dt, tips); animObjects(dt, now / 1000);
   if (world !== 'room') drawEnv(now / 1000);
-  drawFx(dt);
+  drawFx(dt); drawJarvis(dt, now / 1000);
   gl.render(glScene, camera); if (!flatO) css.render(scene, camera);
   if (vr) vrMirror(now);
   if (now - fpsT > 1000){
     fps = frames; frames = 0; fpsT = now;
     $('#dot').classList.toggle('ok', tips.length > 0);
-    $('#chipT').textContent = (hl ? (sides ? 'Mains : ' + sides : 'Montre ta main') + ` · ${fps} fps` : 'Mains désactivées') + (motionOK && ori ? '' : ' · Sans mouvement');
+    $('#chipT').textContent = (hl ? (sides ? 'Mains : ' + sides : 'Montre ta main') + ` · ${fps} fps` : 'Mains désactivées') + (motionOK && ori ? '' : ' · Sans mouvement') + (jv.on ? ' · 🎙 Jarvis' : '');
   }
   requestAnimationFrame(loop);
 }
@@ -1300,7 +1391,7 @@ function lensUi(){ q(cc, '.lensB').textContent = 'Caméra ' + (lensZ < 1 ? '0,5�
 function ccSync(){
   if (cc.element.hidden) return;
   const on = (t, v) => { const b = cc.element.querySelector(`[data-t="${t}"]`); b && b.classList.toggle('on', !!v); };
-  on('vr', vr); on('lens', lensZ < 1); on('gaze', gazeOn); on('skel', showSkel); on('wx', !wx.element.hidden);
+  on('vr', vr); on('lens', lensZ < 1); on('gaze', gazeOn); on('jarvis', jv.on); on('skel', showSkel); on('wx', !wx.element.hidden);
   q(cc, '.dimI').style.width = Math.round((1 - dim) * 100) + '%';
 }
 function vrStyle(){
