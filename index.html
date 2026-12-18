@@ -64,6 +64,12 @@ button:disabled{opacity:.5}
 .scr{border-radius:24px;overflow:hidden;background:#000;aspect-ratio:16/9;transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .scr iframe{width:100%;height:100%;border:0;display:block}
 .scr canvas{width:100%;height:100%;display:block;background:#000}
+.pcpad{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:rgba(8,12,22,.94)}
+.pcpad[hidden]{display:none}
+.pcc{font-size:48px;letter-spacing:.3em;color:#5ee0ff;line-height:1;padding-left:.3em}
+.pcg{display:grid;grid-template-columns:repeat(3,96px);gap:8px}
+.pcg button{min-height:54px;font-size:24px;padding:0}
+.pcs{color:var(--ink2);font-size:14px;max-width:420px;text-align:center}
 /* window bar under each window: close · grab bar · size */
 .wch{position:absolute;left:0;right:0;top:100%;margin-top:18px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 4px;pointer-events:none}
 .wch>*{pointer-events:auto}
@@ -398,8 +404,8 @@ function spInit(){
 const ps = makePanel(`
   <div class="wbar"><b style="font-size:22px;align-self:center;margin-right:auto;padding-left:6px">PC/MAC</b>
     <button data-act="psCode">Saisir le code</button><button data-act="gameMode" class="gmB">⚡ Mode jeu</button><button data-act="psUnmute" class="psSnd">🔊 Son</button><button data-act="psClose">Fermer</button></div>
-  <div class="scr"><canvas class="castC" width="1280" height="720"></canvas></div>
-  <p class="sub psSt" style="margin:10px 6px 0">Sur ton Mac/PC ouvre <b>yaniscochet-ai.github.io/sk-vision/cast.html</b> (Chrome est le mieux), then Menu → PC/MAC cast → type the code.</p>`, 960, 'psp', 1950);
+  <div class="scr" style="position:relative"><canvas class="castC" width="1280" height="720"></canvas><div class="pcpad" data-mir><b class="pcc">····</b><div class="pcg"><button data-act="pcK" data-k="1" data-keep>1</button><button data-act="pcK" data-k="2" data-keep>2</button><button data-act="pcK" data-k="3" data-keep>3</button><button data-act="pcK" data-k="4" data-keep>4</button><button data-act="pcK" data-k="5" data-keep>5</button><button data-act="pcK" data-k="6" data-keep>6</button><button data-act="pcK" data-k="7" data-keep>7</button><button data-act="pcK" data-k="8" data-keep>8</button><button data-act="pcK" data-k="9" data-keep>9</button><button data-act="pcDel" data-keep>⌫</button><button data-act="pcK" data-k="0" data-keep>0</button><button data-act="pcGo" data-keep class="tint">OK</button></div><small class="pcs">Entre le code à 4 chiffres affiché sur la page cast</small></div></div>
+  <p class="sub psSt" data-mir style="margin:10px 6px 0">Sur ton Mac/PC ouvre <b>yaniscochet-ai.github.io/sk-vision/cast.html</b> (Chrome est le mieux), then Menu → PC/MAC cast → type the code.</p>`, 960, 'psp', 1950);
 ps.element.hidden = true;
 let castPeer = null;
 /* the stream plays in a tiny hidden <video>; frames are painted onto a canvas in the 3D screen
@@ -418,27 +424,30 @@ function paintCast(){
   if (castV.requestVideoFrameCallback) castV.requestVideoFrameCallback(paintCast); else requestAnimationFrame(paintCast);
 }
 const PH = (() => { const h = new URLSearchParams(location.search).get('ph'); if (!h) return {}; const [host, port] = h.split(':'); return {host, port: +port, path: '/', secure: false}; })();
-const psSt = t => { q(ps, '.psSt').textContent = t; };
+const psSt = t => { q(ps, '.psSt').textContent = t; const p = q(ps, '.pcs'); if (p) p.textContent = t; };
+let pcCode = '';
+const pcShow = () => { q(ps, '.pcc').textContent = pcCode.padEnd(4, '·'); };
+function pcOpen(){ pcCode = ''; pcShow(); q(ps, '.pcpad').hidden = false; psSt('Entre le code à 4 chiffres affiché sur la page cast'); }
 function loadScript(src){ return new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); }
 async function castConnect(code){
-  if (!/^\d{4}$/.test(code)) return toast('Type the 4-digit code shown on your Mac');
-  front(ps); psSt('Connecting…');
+  if (!/^\d{4}$/.test(code)) return psSt('Le code doit avoir 4 chiffres');
+  front(ps); psSt('Connexion…');
   try { await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'); } catch { return psSt('Could not load the connection helper. Check your internet'); }
   if (castPeer) castPeer.destroy();
   castPeer = new Peer({...PH, config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}]}});
   castPeer.on('open', id => {
     const c = castPeer.connect('skvision-cast-' + code, {reliable: true});
-    c.on('open', () => { c.send({hello: id}); psSt('Connected to Mac. Waiting for video… (click Start casting on the Mac)'); });
+    c.on('open', () => { c.send({hello: id}); psSt('Connecté. Clique sur Start casting sur l\u2019ordinateur'); });
   });
   castPeer.on('call', call => {
     call.answer();
     call.on('stream', st => {
       const lowLag = () => { try { for (const r of call.peerConnection.getReceivers()){ if ('jitterBufferTarget' in r) r.jitterBufferTarget = 0; if ('playoutDelayHint' in r) r.playoutDelayHint = 0; } } catch {} };
       lowLag(); setTimeout(lowLag, 2000);
-      const first = !castV.srcObject; castV.srcObject = st; castV.play().catch(() => {}); if (first) paintCast(); psSt('Live 🎮 Tap 🔊 Sound once for audio'); });
-    call.on('close', () => psSt('Stream ended. Click Start casting on the Mac again'));
+      const first = !castV.srcObject; castV.srcObject = st; castV.play().catch(() => {}); if (first) paintCast(); q(ps, '.pcpad').hidden = true; psSt('En direct. Touche Son une fois pour l\u2019audio'); });
+    call.on('close', () => { psSt('Flux terminé. Clique sur Start casting sur l\u2019ordinateur'); q(ps, '.pcpad').hidden = false; });
   });
-  castPeer.on('error', e => psSt(e.type === 'peer-unavailable' ? 'No Mac found with that code. Check the code on the cast page' : 'Connection problem: ' + e.type));
+  castPeer.on('error', e => psSt(e.type === 'peer-unavailable' ? 'Aucun ordinateur trouvé avec ce code. Vérifie le code sur la page cast' : 'Connection problem: ' + e.type));
 }
 function psSound(){ const v = castV; if (!v.srcObject) return false; v.muted = false; v.volume = 1; v.play().catch(() => {}); q(ps, '.psSnd').textContent = '🔊 On'; return true; }
 const SYMS = [['Apple', 'NASDAQ:AAPL'], ['Nvidia', 'NASDAQ:NVDA'], ['Tesla', 'NASDAQ:TSLA'], ['Bitcoin', 'BITSTAMP:BTCUSD'], ['Ethereum', 'BITSTAMP:ETHUSD'], ['USD/INR', 'FX_IDC:USDINR'], ['Gold', 'TVC:GOLD'], ['Crude oil', 'TVC:USOIL']];
@@ -1003,8 +1012,11 @@ const acts = {
   kClear: () => { kText = ''; kShow(); }, kClose: () => { kb.element.hidden = true; },
   kGo: () => { if (!kText.trim()) return toast('Type something first'); openWeb(kText.trim()); front(web); },
   kYT: () => { const id = parseId(kText); if (!id) return toast('Type or paste a YouTube link first'); loadYT(id); front(vid); toast('Tap the video once for sound'); },
-  psHere: () => { front(ps); if (!castV.srcObject) toast('Open the cast page on your Mac, then Menu → PC/MAC cast'); },
-  psCode: () => { toggleMenu(true); $('#castCode').focus(); },
+  psHere: () => { front(ps); if (!castV.srcObject) pcOpen(); },
+  pcK: e => { if (pcCode.length < 4){ pcCode += e.dataset.k; pcShow(); } if (pcCode.length === 4) castConnect(pcCode); },
+  pcDel: () => { pcCode = pcCode.slice(0, -1); pcShow(); },
+  pcGo: () => castConnect(pcCode),
+  psCode: () => { pcOpen(); },
   castGo: () => { castConnect($('#castCode').value.trim()); },
   psUnmute: () => { if (!psSound()) toast('Connect to your Mac first'); },
   gameMode: e => { handsPaused = !handsPaused; if (handsPaused) res = null; e.textContent = handsPaused ? '⚡ Game mode: ON' : '⚡ Game mode'; toast(handsPaused ? 'Hand tracking paused for less lag. Use finger taps' : 'Hand tracking back on'); },
@@ -1577,6 +1589,7 @@ function vrMirror(now){
     const a = ca.children[i], b = cb.children[i]; syncEl(a, b);
     if (a.hidden) continue;
     const fa = a.querySelectorAll('iframe'), cvA = a.querySelectorAll('canvas');
+    if (slow){ const ma = a.querySelectorAll('[data-mir]'), mb = b.querySelectorAll('[data-mir]'); ma.forEach((m, j) => { const n = mb[j]; if (!n) return; if (n.hidden !== m.hidden) n.hidden = m.hidden; if (n.innerHTML !== m.innerHTML) n.innerHTML = m.innerHTML; }); }
     if (!fa.length && !cvA.length){ if (slow && a.innerHTML !== b.innerHTML) b.innerHTML = a.innerHTML; continue; }
     const fb = b.querySelectorAll('iframe');
     fa.forEach((f, j) => {
