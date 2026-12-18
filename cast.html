@@ -28,12 +28,13 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;border:1px
 <body>
 <div class="card">
   <h1>SK Vision <span>Cast</span></h1>
+  <div class="code"><b id="code">····</b><small>Tape ce code <b>une seule fois</b> sur l'iPhone : SK Vision → PC/MAC → code.</small></div>
   <ol>
-    <li>Clique sur <b>Ajouter un écran</b>, puis choisis la <b>fenêtre</b> (ou l'écran entier) à envoyer. Dans Chrome, coche le partage du son si tu veux l'entendre.</li>
-    <li>Un <b>code à 4 chiffres</b> apparaît. Sur l'iPhone, ouvre PC/MAC et tape ce code (ou dis-le à voix haute).</li>
-    <li>Pour plusieurs écrans, clique encore sur <b>Ajouter un écran</b> : chaque partage a son propre code, à saisir dans un des écrans de l'iPhone (Écran 1, 2 ou 3).</li>
+    <li>Clique sur <b>Ajouter un écran</b> et choisis une <b>fenêtre</b> (ou l'écran entier). Dans Chrome, coche le partage du son si tu veux l'entendre.</li>
+    <li>Elle apparaît toute seule dans ton casque comme un nouvel écran.</li>
+    <li>Reclique pour ajouter une autre fenêtre (jusqu'à 3 écrans).</li>
   </ol>
-  <div class="row"><button id="add">Ajouter un écran</button><span id="st">Prêt</span></div>
+  <div class="row"><button id="add">Ajouter un écran</button><span id="st">Démarrage…</span></div>
   <div class="cards" id="cards"></div>
   <p class="note">Garde cet onglet ouvert. La vidéo passe directement de cet ordinateur à ton téléphone par le Wi-Fi (les deux appareils doivent être sur le même réseau). Un service gratuit (PeerJS) aide seulement à les mettre en relation.</p>
 </div>
@@ -41,8 +42,9 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;border:1px
 <script>
 {
 const $ = s => document.querySelector(s);
+const st = t => $('#st').textContent = t;
 const PH = (() => { const h = new URLSearchParams(location.search).get('ph'); if (!h) return {}; const [host, port] = h.split(':'); return {host, port: +port, path: '/', secure: false}; })();
-const casts = []; let nCast = 0;
+const shares = []; let phone = null, peer = null, nShare = 0;
 /* low lag: prefer H.264 (hardware decode on iPhone), cap bitrate, keep frame rate over sharpness */
 function preferH264(sdp){
   const lines = sdp.split('\r\n'), mi = lines.findIndex(l => l.startsWith('m=video'));
@@ -62,40 +64,42 @@ function tune(c){
     snd.setParameters(p).catch(() => {});
   }
 }
-function newPeer(){   // resolves with {peer, code} once the 4-digit id is free
-  return new Promise((ok, no) => {
-    const code = String(Math.floor(1000 + Math.random() * 9000));
-    const peer = new Peer('skvision-cast-' + code, {...PH, config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}]}});
-    peer.on('open', () => ok({peer, code}));
-    peer.on('error', e => { if (e.type === 'unavailable-id'){ peer.destroy(); newPeer().then(ok, no); } else no(e); });
-  });
+function send(sh){
+  if (!phone) return;
+  if (sh.call) sh.call.close();
+  sh.call = peer.call(phone, sh.stream, {sdpTransform: preferH264});
+  setTimeout(() => tune(sh.call), 1500); setTimeout(() => tune(sh.call), 5000);
+  sh.s.textContent = 'Envoyé vers ton téléphone';
 }
-function addCard(code, stream, peer){
-  const el = document.createElement('div'); el.className = 'cast';
-  el.innerHTML = '<h2>Partage ' + (++nCast) + '</h2><div class="code"><b>' + code + '</b><small class="s">En attente du téléphone…</small></div><video autoplay muted playsinline></video><div class="row"><button class="ghost stop">Arrêter cet écran</button></div>';
-  el.querySelector('video').srcObject = stream; $('#cards').appendChild(el);
-  const calls = [], c = {peer, stream, el, calls}; casts.push(c);
-  const s = el.querySelector('.s');
+function makePeer(){
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  peer = new Peer('skvision-cast-' + code, {...PH, config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}]}});
+  peer.on('open', () => { $('#code').textContent = code; st(shares.length ? shares.length + ' écran(s) partagé(s)' : 'Prêt : clique Ajouter un écran'); });
+  peer.on('error', e => { if (e.type === 'unavailable-id'){ peer.destroy(); makePeer(); } else st('Problème de connexion : ' + e.type); });
   peer.on('connection', conn => conn.on('data', d => {
     if (!d || !d.hello) return;
-    const call = peer.call(d.hello, stream, {sdpTransform: preferH264}); calls.push(call);
-    setTimeout(() => tune(call), 1500); setTimeout(() => tune(call), 5000);
-    s.textContent = 'Envoi vers ton téléphone'; call.on('close', () => s.textContent = 'Téléphone déconnecté : retape le code pour reconnecter');
+    phone = d.hello; st('Téléphone connecté'); shares.forEach(send);   // (re)send every shared window, in order
   }));
-  const stop = () => { calls.forEach(x => x.close()); stream.getTracks().forEach(t => t.stop()); peer.destroy(); el.remove(); const i = casts.indexOf(c); if (i >= 0) casts.splice(i, 1); };
+}
+function addShare(stream){
+  const el = document.createElement('div'); el.className = 'cast';
+  el.innerHTML = '<h2>Écran partagé ' + (++nShare) + '</h2><video autoplay muted playsinline></video><div class="row"><small class="s">En attente du téléphone…</small><button class="ghost stop">Arrêter</button></div>';
+  el.querySelector('video').srcObject = stream; $('#cards').appendChild(el);
+  const sh = {stream, el, s: el.querySelector('.s'), call: null}; shares.push(sh);
+  const stop = () => { if (sh.call) sh.call.close(); stream.getTracks().forEach(t => t.stop()); el.remove(); const i = shares.indexOf(sh); if (i >= 0) shares.splice(i, 1); st(shares.length + ' écran(s) partagé(s)'); };
   el.querySelector('.stop').onclick = stop; stream.getVideoTracks()[0].addEventListener('ended', stop);
+  send(sh);
 }
 $('#add').onclick = async () => {
-  const st = t => $('#st').textContent = t;
+  if (shares.length >= 3) return st('3 écrans au maximum');
   let stream;
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({video: {frameRate: {ideal: 60, max: 60}, width: {ideal: 1280}, height: {ideal: 720}}, audio: true});
     try { stream.getVideoTracks()[0].contentHint = 'motion'; } catch {}
   } catch { return st('Partage annulé ou bloqué'); }
-  st('Création du code…');
-  try { const {peer, code} = await newPeer(); addCard(code, stream, peer); st(casts.length + ' écran(s) partagé(s)'); }
-  catch (e) { stream.getTracks().forEach(t => t.stop()); st('Problème de connexion : ' + (e.type || e)); }
+  addShare(stream); st(shares.length + ' écran(s) partagé(s)' + (phone ? '' : ' : tape le code sur l\'iPhone'));
 };
+makePeer();
 }
 </script>
 </body>

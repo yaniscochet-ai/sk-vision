@@ -421,14 +421,14 @@ const pcHtml = i => `
   <div class="wbar"><b style="font-size:22px;align-self:center;margin-right:auto;padding-left:6px">Écran ${i + 1}</b>
     <button data-act="psCode">Code</button><button data-act="psAdd">+ Écran</button><button data-act="gameMode" class="gmB">⚡ Jeu</button><button data-act="psUnmute" class="psSnd">🔊 Son</button><button data-act="psClose">Fermer</button></div>
   <div class="scr" style="position:relative"><canvas class="castC" width="1280" height="720"></canvas><div class="pcpad" data-mir><b class="pcc">····</b><div class="pcg">${pcPad}</div><button data-act="pcMic" data-keep class="pcmic">Dicter le code</button><small class="pcs">Entre le code à 4 chiffres affiché sur la page cast</small></div></div>
-  <p class="sub psSt" data-mir style="margin:10px 6px 0">Sur ton ordinateur ouvre <b>yaniscochet-ai.github.io/sk-vision/cast.html</b>, clique « Ajouter un écran » et tape ici le code affiché.</p>`;
+  <p class="sub psSt" data-mir style="margin:10px 6px 0">Sur ton ordinateur ouvre <b>yaniscochet-ai.github.io/sk-vision/cast.html</b> et tape ici le code affiché (une seule fois).</p>`;
 const PCS = [];
 for (let i = 0; i < 3; i++){
   const o = makePanel(pcHtml(i), 960, 'psp', 1950); o.element.hidden = true;
   // the stream plays in a tiny hidden <video>; frames are painted onto a canvas in the 3D screen (iPhone drops video inside tilted 3D layers, canvases are fine)
   const v = document.createElement('video'); v.playsInline = true; v.muted = true; v.autoplay = true; v.setAttribute('playsinline', '');
   v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; document.body.appendChild(v);
-  const c = q(o, '.castC'); PCS.push({o, i, v, c, x: c.getContext('2d'), peer: null, code: '', base: '', seg: -1, painting: false});
+  const c = q(o, '.castC'); PCS.push({o, i, v, c, x: c.getContext('2d'), call: null, code: '', base: '', seg: -1, painting: false});
 }
 const ps = PCS[0].o, ps2 = PCS[1].o, ps3 = PCS[2].o;
 let pcAct = PCS[0];
@@ -455,29 +455,35 @@ function pcOpenNext(i){
   const sc = i != null ? PCS[i] : PCS.find(s => s.o.element.hidden);
   if (!sc){ toast('3 écrans au maximum'); return null; }
   if (sc.o.element.hidden) pcSlot(sc);
-  if (!sc.v.srcObject) pcOpen(sc); else pcAct = sc;
+  if (PCL.on && !sc.v.srcObject){ pcAct = sc; q(sc.o, '.pcpad').hidden = true; psSt(sc, 'Sur l’ordinateur, clique « Ajouter un écran » et choisis une fenêtre'); }
+  else if (!sc.v.srcObject) pcOpen(sc); else pcAct = sc;
   return sc;
 }
+const PCL = {peer: null, on: false, sc0: null};   // one link to the computer (one code); every shared window arrives as its own screen
+function pcFree(){ return (PCL.sc0 && !PCL.sc0.v.srcObject && !PCL.sc0.call) ? PCL.sc0 : (PCS.find(x => !x.v.srcObject && !x.call) || null); }
 async function castConnect(sc, code){
   if (!/^\d{4}$/.test(code)) return psSt(sc, 'Le code doit avoir 4 chiffres');
-  sc.o.element.hidden = false; psSt(sc, 'Connexion…');
+  sc.o.element.hidden = false; psSt(sc, 'Connexion…'); PCL.sc0 = sc;
   try { await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'); } catch { return psSt(sc, 'Impossible de charger la connexion. Vérifie internet'); }
-  if (sc.peer) sc.peer.destroy();
-  const peer = sc.peer = new Peer({...PH, config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}]}});
+  if (PCL.peer) PCL.peer.destroy(); PCL.on = false;
+  const peer = PCL.peer = new Peer({...PH, config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}]}});
   peer.on('open', id => {
     const c = peer.connect('skvision-cast-' + code, {reliable: true});
-    c.on('open', () => { c.send({hello: id}); psSt(sc, 'Connecté. En attente de l\u2019image de l\u2019ordinateur…'); });
+    c.on('open', () => { c.send({hello: id}); PCL.on = true; for (const x of PCS) if (!x.o.element.hidden && !x.v.srcObject) psSt(x, 'Connecté. Sur l\u2019ordinateur, clique « Ajouter un écran »'); });
+    c.on('close', () => { PCL.on = false; });
   });
   peer.on('call', call => {
-    call.answer();
+    const t = pcFree(); if (!t){ toast('3 écrans au maximum'); call.close(); return; }
+    t.call = call; call.answer();
     call.on('stream', st => {
       const lowLag = () => { try { for (const r of call.peerConnection.getReceivers()){ if ('jitterBufferTarget' in r) r.jitterBufferTarget = 0; if ('playoutDelayHint' in r) r.playoutDelayHint = 0; } } catch {} };
       lowLag(); setTimeout(lowLag, 2000);
-      const first = !sc.v.srcObject; sc.v.srcObject = st; sc.v.play().catch(() => {}); if (first && !sc.painting){ sc.painting = true; paintCast(sc); }
-      q(sc.o, '.pcpad').hidden = true; psSt(sc, 'En direct. Touche Son une fois pour l\u2019audio'); });
-    call.on('close', () => { psSt(sc, 'Flux terminé. Ajoute à nouveau l\u2019écran sur l\u2019ordinateur'); q(sc.o, '.pcpad').hidden = false; });
+      if (t.o.element.hidden) pcSlot(t);
+      const first = !t.v.srcObject; t.v.srcObject = st; t.v.play().catch(() => {}); if (first && !t.painting){ t.painting = true; paintCast(t); }
+      q(t.o, '.pcpad').hidden = true; psSt(t, 'En direct. Touche Son une fois pour l\u2019audio'); });
+    call.on('close', () => { t.call = null; t.v.srcObject = null; t.x.fillStyle = '#000'; t.x.fillRect(0, 0, 1280, 720); psSt(t, 'Fenêtre arrêtée sur l\u2019ordinateur'); if (t !== PCL.sc0) t.o.element.hidden = true; });
   });
-  peer.on('error', e => psSt(sc, e.type === 'peer-unavailable' ? 'Aucun écran trouvé avec ce code. Vérifie le code sur la page cast' : 'Problème de connexion : ' + e.type));
+  peer.on('error', e => { PCL.on = false; psSt(sc, e.type === 'peer-unavailable' ? 'Aucun ordinateur trouvé avec ce code. Vérifie le code sur la page cast' : 'Problème de connexion : ' + e.type); });
 }
 function psSound(sc){ const v = sc.v; if (!v.srcObject) return false; v.muted = false; v.volume = 1; v.play().catch(() => {}); q(sc.o, '.psSnd').textContent = '🔊 On'; return true; }
 const SYMS = [['Apple', 'NASDAQ:AAPL'], ['Nvidia', 'NASDAQ:NVDA'], ['Tesla', 'NASDAQ:TSLA'], ['Bitcoin', 'BITSTAMP:BTCUSD'], ['Ethereum', 'BITSTAMP:ETHUSD'], ['USD/INR', 'FX_IDC:USDINR'], ['Gold', 'TVC:GOLD'], ['Crude oil', 'TVC:USOIL']];
