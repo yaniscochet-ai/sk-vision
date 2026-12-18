@@ -232,7 +232,7 @@ body.vr::after{content:"";position:fixed;top:0;bottom:0;left:calc(50% - 1px);wid
   <div id="menu" class="gl" hidden>
     <h3>Jouer</h3>
     <div class="row"><button data-act="draw">Dessin aérien</button><button data-act="game">Jeu des ballons</button><button data-act="obj">Objet 3D</button><button data-act="stHere">Bourse</button></div>
-    <h3>Cast PS5</h3>
+    <h3>Cast PC/MAC</h3>
     <div class="row"><input id="castCode" placeholder="Code à 4 chiffres du Mac" inputmode="numeric" maxlength="4" autocomplete="off"><button data-act="castGo">Connecter</button></div>
     <h3>Navigateur</h3>
     <div class="row"><input id="wurl" placeholder="Site web ou recherche" inputmode="url" autocomplete="off" autocapitalize="off"><button data-act="wOpenUrl">Ouvrir</button></div>
@@ -396,10 +396,10 @@ function spInit(){
 }
 /* PS5 cast: Mac (PS Remote Play window) -> WebRTC -> this screen */
 const ps = makePanel(`
-  <div class="wbar"><b style="font-size:22px;align-self:center;margin-right:auto;padding-left:6px">🎮 PS5</b>
+  <div class="wbar"><b style="font-size:22px;align-self:center;margin-right:auto;padding-left:6px">PC/MAC</b>
     <button data-act="psCode">Saisir le code</button><button data-act="gameMode" class="gmB">⚡ Mode jeu</button><button data-act="psUnmute" class="psSnd">🔊 Son</button><button data-act="psClose">Fermer</button></div>
   <div class="scr"><canvas class="castC" width="1280" height="720"></canvas></div>
-  <p class="sub psSt" style="margin:10px 6px 0">On your Mac open <b>raw.githack.com/Sudhakaran7/SK-Vision/main/cast.html</b> (Chrome is best), then Menu → PS5 cast → type the code.</p>`, 960, 'psp', 1950);
+  <p class="sub psSt" style="margin:10px 6px 0">On your Mac open <b>raw.githack.com/Sudhakaran7/SK-Vision/main/cast.html</b> (Chrome is best), then Menu → PC/MAC cast → type the code.</p>`, 960, 'psp', 1950);
 ps.element.hidden = true;
 let castPeer = null;
 /* the stream plays in a tiny hidden <video>; frames are painted onto a canvas in the 3D screen
@@ -495,6 +495,7 @@ const ICO = {
   clock: S('<circle cx="24" cy="24" r="16.5"/><path d="M24 13.5V24l7 4.5"/>'),
   help: S('<circle cx="24" cy="24" r="16.5"/><path d="M19 19.5a5 5 0 1 1 7 4.6c-1.7 1-2 2-2 3.6"/>' + F('M24 33.2a1.9 1.9 0 1 0 .01 0z')),
   jarvis: S('<circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="8"/><path d="M24 8v4M24 36v4M8 24h4M36 24h4"/>' + F('M24 21a3 3 0 1 0 .01 0z'), 2.8),
+  pc: S('<rect x="6" y="9" width="36" height="23" rx="4.5"/><path d="M17 40h14M24 32v8"/>'),
   hand: S('<path d="M14 29V19a2.4 2.4 0 0 1 4.8 0V13a2.4 2.4 0 0 1 4.8 0v1.5a2.4 2.4 0 0 1 4.8 0V17a2.4 2.4 0 0 1 4.8 0v13c0 7-4 10.5-9.4 10.5-5 0-7.4-3-10-8.5z"/>', 2.8),
   vol: S('<path d="M9 20h6l9-7.5v23L15 28.5H9z"/><path d="M30.5 18.5q4 5.5 0 11M35 14q7 10 0 20"/>', 3)
 };
@@ -538,7 +539,7 @@ const APPS = [
   ['Plans', 'maps', '#34c759', 'maps'], ['Clavier', 'kb', '#8e8e93', 'kb'], ['Dessin', 'draw', '#ff375f', 'draw'],
   ['Objets 3D', 'obj', '#32ade6', 'obj'], ['Météo', 'wx', '#ffb340', 'wxHere'],
   ['Instagram', 'insta', '#c13584', 'ext', 'https://instagram.com'], ['X', 'x', '#1c1c1e', 'ext', 'https://x.com'], ['Bourse', 'stocks', '#30b050', 'stHere'],
-  ['Netflix', 'netflix', '#e50914', 'ext', 'https://www.netflix.com'], ['Capture', 'snap', '#ff7a1a', 'snap'],
+  ['Netflix', 'netflix', '#e50914', 'ext', 'https://www.netflix.com'], ['Capture', 'snap', '#ff7a1a', 'snap'], ['PC/MAC', 'pc', '#2f5bd3', 'psHere'],
   ['Réglages', 'set', '#636366', 'cc'], ['Casque', 'vr', '#5e5ce6', 'vrToggle'], ['Horloge', 'clock', '#5b5b66', 'clockHere'], ['Aide', 'help', '#6e56cf', 'infoHere'], ['Jarvis', 'jarvis', '#0a9fc2', 'jarvis']
 ];
 const SVG_APPS = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>';
@@ -1002,14 +1003,14 @@ const acts = {
   kClear: () => { kText = ''; kShow(); }, kClose: () => { kb.element.hidden = true; },
   kGo: () => { if (!kText.trim()) return toast('Type something first'); openWeb(kText.trim()); front(web); },
   kYT: () => { const id = parseId(kText); if (!id) return toast('Type or paste a YouTube link first'); loadYT(id); front(vid); toast('Tap the video once for sound'); },
-  psHere: () => { front(ps); if (!castV.srcObject) toast('Open the cast page on your Mac, then Menu → PS5 cast'); },
+  psHere: () => { front(ps); if (!castV.srcObject) toast('Open the cast page on your Mac, then Menu → PC/MAC cast'); },
   psCode: () => { toggleMenu(true); $('#castCode').focus(); },
   castGo: () => { castConnect($('#castCode').value.trim()); },
   psUnmute: () => { if (!psSound()) toast('Connect to your Mac first'); },
   gameMode: e => { handsPaused = !handsPaused; if (handsPaused) res = null; e.textContent = handsPaused ? '⚡ Game mode: ON' : '⚡ Game mode'; toast(handsPaused ? 'Hand tracking paused for less lag. Use finger taps' : 'Hand tracking back on'); },
   psClose: () => { ps.element.hidden = true; },
   snap: () => snapshot(), shotClose: () => { $('#shot').hidden = true; },
-  sound: () => { if (!ps.element.hidden && psSound()) return toast('PS5 sound on'); ytCmd('unMute'); ytCmd('setVolume', [100]); muted = false; syncBtns(); flatOn(vid); toast('Tap the speaker / unmute icon on the video, then Done'); },
+  sound: () => { if (!ps.element.hidden && psSound()) return toast('PC/MAC sound on'); ytCmd('unMute'); ytCmd('setVolume', [100]); muted = false; syncBtns(); flatOn(vid); toast('Tap the speaker / unmute icon on the video, then Done'); },
   flat: e => { const o = NAMED[e.dataset.p]; if (o) flatOn(o); },
   flatOff: () => flatOff(),
   beep: () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
@@ -1344,7 +1345,7 @@ function flatOff(){
 }
 
 /* ---------- snapshot: room + screens + 3D + drawings in one picture ---------- */
-const PNAME = {vid: '▶ YouTube', info: 'Hand controls', clock: '', wx: '', web: '🌐 Browser', kb: '⌨ Keyboard', stocks: '📈 Stocks', sp: '♫ Spotify', ps: '🎮 PS5', cc: '⚙ Centre de contrôle', home: 'Accueil'};
+const PNAME = {vid: '▶ YouTube', info: 'Hand controls', clock: '', wx: '', web: '🌐 Browser', kb: '⌨ Keyboard', stocks: '📈 Stocks', sp: '♫ Spotify', ps: 'PC/MAC', cc: '⚙ Centre de contrôle', home: 'Accueil'};
 function snapshot(){
   const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR;
   const x = c.getContext('2d'); x.scale(DPR, DPR);
@@ -1394,7 +1395,7 @@ const WORLDS = [[/realite|reel|passthrough|camera|normal/, 'room', 'réalité'],
   [/crepuscule|coucher/, 'dusk', 'crépuscule'], [/aurore|boreale/, 'aurora', 'aurore']];
 const APPKW = [[/youtube|video/, 'YouTube'], [/navigateur|internet|safari|google/, 'Navigateur'], [/spotify|musique/, 'Spotify'], [/plans?\b|carte|maps/, 'Plans'], [/clavier/, 'Clavier'], [/dessin|dessine/, 'Dessin'],
   [/ballon/, 'Ballons'], [/objet|3d/, 'Objets 3D'], [/meteo/, 'Météo'], [/instagram|insta\b/, 'Instagram'], [/twitter|\bx\b/, 'X'], [/bourse|action/, 'Bourse'], [/netflix|film|serie/, 'Netflix'],
-  [/capture|photo|screenshot/, 'Capture'], [/ps5|playstation|console/, 'PS5'], [/horloge|heure/, 'Horloge'], [/\baide\b/, 'Aide']];
+  [/capture|photo|screenshot/, 'Capture'], [/ps5|playstation|console|\bpc\b|\bmac\b|ordinateur|ordi/, 'PC/MAC'], [/horloge|heure/, 'Horloge'], [/\baide\b/, 'Aide']];
 function jvCmd(t){
   const tag = (k, f) => { const n = performance.now(); if (jv.last && jv.last[0] === k && n - jv.last[1] < 3500) return jv.last[2]; const r = f(); jv.last = [k, n, r]; return r; };
   if (/merci|c.est bon|rendors|silence|tais/.test(t)) return tag('sleep', () => { setTimeout(jvSleep, 1200); return 'À votre service.'; });
