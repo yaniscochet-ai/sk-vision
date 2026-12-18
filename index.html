@@ -1149,13 +1149,20 @@ function pick(x, y){
   if (b && mode !== 'ui' && !b.closest('#hud')) return null;   // drawing/game: screens ignore your hand
   return b;
 }
+/* magnetic aim: if the centre dot is not exactly on a button, take the nearest one within ~60 px */
+function pickNear(x, y){
+  let el = pick(x, y); if (el) return el;
+  for (const r of [16, 32, 48, 64]) for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4; el = pick(x + Math.cos(a) * r, y + Math.sin(a) * r); if (el) return el; }
+  return null;
+}
+let gzN = 0, gzEl = null;
 function setHover(el){ if (el === hoverEl) return; hoverEl && hoverEl.classList.remove('hover'); hoverEl = el; el && el.classList.add('hover'); }
 /* head cursor: look at a button for one second to click it (Vision Pro "look and tap" without hands) */
 let gazeOn = false, gazeEl = null, gazeT = 0, gazeDone = null;
 try { gazeOn = localStorage.getItem('skvGaze') === '1'; } catch {}
-function gazeWanted(){ return gazeOn || (vr && (!home.element.hidden || !cc.element.hidden)); }
+function gazeWanted(){ return gazeOn || (vr && mode === 'ui'); }
 function gazeStep(dt){
-  const cx = W / 2, cy = H / 2, el = pick(cx, cy);
+  const cx = W / 2, cy = H / 2; if (++gzN % 3 === 1) gzEl = pickNear(cx, cy); const el = gzEl;
   setHover(el);
   if (gazeOn){
     if (el && el !== gazeDone){
@@ -1665,9 +1672,10 @@ addEventListener('touchend', () => { if (!vr || !started) return; clearTimeout(h
 addEventListener('touchcancel', () => clearTimeout(holdTimer));
 function vrTap(){
   if (mode !== 'ui'){ setMode('ui'); front(home); return; }
-  if (home.element.hidden && cc.element.hidden){ front(home); return; }
-  const el = pick(W / 2, H / 2);
-  if (el){ run(el); gazeDone = el; gazeT = 0; } else { home.element.hidden = true; cc.element.hidden = true; }
+  const el = pickNear(W / 2, H / 2);   // the button under (or next to) the centre dot, in any window
+  if (el){ run(el); gazeDone = el; gazeT = 0; return; }
+  if (!home.element.hidden || !cc.element.hidden){ home.element.hidden = true; cc.element.hidden = true; return; }
+  front(home);
 }
 document.body.classList.toggle('vr', vr); vrStyle(); { const b = $('#bVR'); if (b) b.textContent = 'Mode casque : ' + (vr ? 'On' : 'Off'); }
 $('#goVR').addEventListener('click', () => { setVR(true); $('#go').click(); });
