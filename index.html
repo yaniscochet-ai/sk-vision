@@ -111,9 +111,13 @@ button:disabled{opacity:.5}
 .appt{flex-direction:column;width:112px;min-height:0;padding:0;border-radius:30px;background:none;box-shadow:none;gap:10px;font-size:15px;font-weight:600;overflow:visible;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 .appt::before,.appt::after{display:none}
 .appt .ico{position:relative;isolation:isolate;overflow:hidden;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;font-size:50px;line-height:1;
-  background:var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));text-shadow:none;
-  box-shadow:var(--rim),0 14px 30px rgba(0,0,0,.4);transition:box-shadow .2s}
-.appt .ico::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 18% -10%,rgba(255,255,255,.62),rgba(255,255,255,0) 55%);z-index:-1;pointer-events:none}
+  background:var(--c);background:radial-gradient(90% 80% at 50% 108%,rgba(255,255,255,.32),rgba(255,255,255,0) 60%),linear-gradient(165deg,color-mix(in srgb,var(--c) 62%,#fff) 0%,var(--c) 48%,color-mix(in srgb,var(--c) 68%,#000) 100%);text-shadow:none;
+  box-shadow:var(--rim),inset 0 4px 7px rgba(255,255,255,.55),inset 0 -9px 14px rgba(0,0,0,.28),0 16px 28px rgba(0,0,0,.42);transition:box-shadow .2s}
+.ico svg{width:56px;height:56px;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ico .fg,.ctile .fg{color:#fff;stroke:currentColor}.ico .sh,.ctile .sh{color:rgba(0,0,0,.3);stroke:currentColor}
+.ico svg .f{fill:currentColor;stroke:none}
+.ctile i svg{width:36px;height:36px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.appt .ico::before{content:"";position:absolute;inset:0;background:radial-gradient(75% 48% at 32% 14%,rgba(255,255,255,.78),rgba(255,255,255,0) 100%);z-index:-1;pointer-events:none}
 .appt.hover,.appt.flash{background:none;box-shadow:none;transform:scale(1.12);color:#fff}
 .appt.hover .ico{box-shadow:var(--rim),0 0 0 3px rgba(255,255,255,.9),0 18px 36px rgba(0,0,0,.45),0 0 36px rgba(124,200,255,.75)}
 .pdots{display:flex;gap:18px;margin-top:2px}
@@ -262,8 +266,8 @@ body.vr::after{content:"";position:fixed;top:0;bottom:0;left:calc(50% - 1px);wid
       <li>Paume ouverte, immobile : l'Accueil s'ouvre</li>
     </ul>
     <button id="go" class="tint">Démarrer</button>
-    <button id="goVR">🥽 Mode casque</button>
-    <button id="goJ">🎙 Jarvis : désactivé</button>
+    <button id="goVR">Mode casque</button>
+    <button id="goJ">Jarvis : désactivé</button>
     <p style="font-size:14px;margin:14px 0 0">Mode casque : tourne le téléphone en paysage, lance, puis glisse-le dans le casque. Appuie sur le bouton du casque pour ouvrir l'Accueil, maintiens-le 3 s pour quitter.</p>
     <div id="st"></div>
   </div>
@@ -347,7 +351,7 @@ const vid = makePanel(`
   <div class="scr"><iframe class="yt" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
   <div class="bar">
     <button data-act="back">−10 s</button><button data-act="play" class="playB">Lecture</button><button data-act="fwd">+10 s</button>
-    <button data-act="flat" data-p="vid">👆 Toucher</button><button data-act="mute" class="muteB">Activer le son</button>
+    <button data-act="flat" data-p="vid">Toucher</button><button data-act="mute" class="muteB">Activer le son</button>
   </div>`, 760, '', 1950);
 const info = makePanel(`
   <h2>Commandes des mains</h2>
@@ -358,7 +362,7 @@ const info = makePanel(`
   <p><b>Paume ouverte, immobile</b> : l'Accueil. <b>Poing</b> : fermer</p>`, 420, 'info');
 const web = makePanel(`
   <div class="wbar"><button data-act="wBack">Retour</button><button data-act="wReload">Actualiser</button>
-    <a class="btn wOpen" target="_blank" rel="noopener">Ouvrir dans Safari</a><button data-act="flat" data-p="web">👆 Toucher</button><button data-act="wClose">Fermer</button></div>
+    <a class="btn wOpen" target="_blank" rel="noopener">Ouvrir dans Safari</a><button data-act="flat" data-p="web">Toucher</button><button data-act="wClose">Fermer</button></div>
   <div class="wbox"><iframe class="wf" referrerpolicy="no-referrer"></iframe><div class="wtip">Page blanche ? Ce site refuse d'être ouvert dans une autre appli. Touche « Ouvrir dans Safari ».</div></div>
   <div class="wlinks">${[['Wikipedia','https://en.m.wikipedia.org/wiki/Virtual_reality'],['Maps','https://maps.google.com/maps?q=Coimbatore&output=embed'],['OpenStreetMap','https://www.openstreetmap.org/export/embed.html?bbox=76.90,10.98,77.02,11.06&layer=mapnik'],['Hacker News','https://news.ycombinator.com/'],['Example','https://example.com/']]
     .map(([n, u]) => `<button data-act="wGo" data-u="${u}">${n}</button>`).join('')}</div>`, 720, 'webp', 1300);
@@ -367,7 +371,7 @@ const KROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 const kb = makePanel(`<div class="kout"><span class="ktext"></span><i class="kcar"></i></div>
   ${KROWS.map(r => `<div class="krow">${[...r].map(c => `<button class="key" data-act="key" data-k="${c}">${c}</button>`).join('')}</div>`).join('')}
   <div class="krow"><button class="key" data-act="key" data-k=".">.</button><button class="key" data-act="key" data-k="/">/</button><button class="key wide" data-act="key" data-k=" ">espace</button><button class="key" data-act="key" data-k="-">-</button><button class="key" data-act="bksp">⌫</button></div>
-  <div class="krow"><button data-act="kMic">🎙 Dicter</button><button data-act="kClear">Effacer</button><button data-act="kGo" class="kgo">Rechercher</button><button data-act="kYT">Lien YouTube</button><button data-act="kStock">Bourse</button><button data-act="kClose">Fermer</button></div>`, 760, 'kbp', 1350);
+  <div class="krow"><button data-act="kMic">Dicter</button><button data-act="kClear">Effacer</button><button data-act="kGo" class="kgo">Rechercher</button><button data-act="kYT">Lien YouTube</button><button data-act="kStock">Bourse</button><button data-act="kClose">Fermer</button></div>`, 760, 'kbp', 1350);
 kb.element.hidden = true;
 const PLAYLISTS = [['Top Hits', '37i9dQZF1DXcBWIGoYBM5M'], ['Top 50 India', '37i9dQZEVXbLZ52XmnySJg'], ['Top 50 Global', '37i9dQZEVXbMDoHDwVN2tF'], ['Lofi beats', '37i9dQZF1DWWQRwui0ExPn']];
 const sp = makePanel(`
@@ -469,6 +473,31 @@ function openWeb(u, push = true){
   q(web, '.wf').src = u; q(web, '.wOpen').href = u; toast('Loading… if it stays blank, tap Open in Safari');
   if (web.element.hidden) front(web);
 }
+/* ---------- soft 3D liquid-glass icons (own drawings, no emoji) ---------- */
+const S = (p, w = 3.2) => `<svg viewBox="0 0 48 48" aria-hidden="true"><g class="sh" transform="translate(0 2.2)" stroke-width="${w}">${p}</g><g class="fg" stroke-width="${w}">${p}</g></svg>`;
+const F = d => `<path class="f" d="${d}"/>`;
+const ICO = {
+  yt: S('<rect x="6" y="12" width="36" height="25" rx="8"/>' + F('M20 18.5 33 24.5 20 30.5z')),
+  web: S('<circle cx="24" cy="24" r="15.5"/><ellipse cx="24" cy="24" rx="6.5" ry="15.5"/><path d="M8.5 24h31M11 15.5h26M11 32.5h26"/>', 2.8),
+  spotify: S('<circle cx="24" cy="24" r="16.5"/><path d="M14 19.5q10-3.2 20 1.2M15.5 26q8.5-2.4 17 1M17 32q7-1.8 14 .8"/>', 3.4),
+  maps: S('<path d="M24 41C15.5 30.5 12 26 12 19.5a12 12 0 0 1 24 0C36 26 32.5 30.5 24 41z"/><circle cx="24" cy="19.5" r="4.6"/>'),
+  kb: S('<rect x="6" y="13" width="36" height="22" rx="5.5"/><path d="M13 19.5h2M19 19.5h2M25 19.5h2M31 19.5h2M13 25h2M19 25h2M25 25h2M31 25h2M16 30h16"/>', 3),
+  draw: S('<path d="M31 9.5l7.5 7.5L20 35.5l-9.5 2 2-9.5z"/><path d="M27 13.5l7.5 7.5"/>'),
+  obj: S('<path d="M24 7 38 15v17L24 41 10 32V15z"/><path d="M10 15l14 8.5L38 15M24 23.5V41"/>', 2.8),
+  wx: S('<circle cx="18" cy="17" r="5.5"/><path d="M18 6.5v2M18 25.5v2M7.5 17h2M26.5 17h2M10.6 9.6l1.4 1.4M24 23l1.4 1.4M25.4 9.6 24 11M12 23l-1.4 1.4"/>' + '<path class="f" d="M17 40a6.5 6.5 0 0 1 .5-13 9 9 0 0 1 17 2.5 5.2 5.2 0 0 1-.5 10.5z"/>', 2.6),
+  insta: S('<rect x="8.5" y="8.5" width="31" height="31" rx="9.5"/><circle cx="24" cy="24" r="7.3"/>' + F('M34.6 12.4a2 2 0 1 1 0 .01z'), 3.2),
+  x: S('<path d="M12 11 36 37M36 11 12 37"/>', 4.4),
+  stocks: S('<path d="M8.5 33.5 18 23.5l7 5.5L38.5 14"/><path d="M30 13.5h8.5V22"/>', 3.6),
+  netflix: S('<path d="M16.5 10v28M31.5 10v28M16.5 10l15 28"/>', 5.4),
+  snap: S('<rect x="6.5" y="15" width="35" height="23" rx="6"/><circle cx="24" cy="26.5" r="6.5"/><path d="M17 15l2.2-4h9.6l2.2 4"/>'),
+  set: S('<path d="M9 17h30M9 31h30"/>' + '<circle class="f" cx="19" cy="17" r="4.6"/><circle class="f" cx="31" cy="31" r="4.6"/>'),
+  vr: S('<rect x="5.5" y="15" width="37" height="18" rx="8.5"/><path d="M18.5 33q5.5-6 11 0"/>' + F('M14.2 24a2.6 2.6 0 1 0 .01 0zM33.8 24a2.6 2.6 0 1 0 .01 0z'), 3),
+  clock: S('<circle cx="24" cy="24" r="16.5"/><path d="M24 13.5V24l7 4.5"/>'),
+  help: S('<circle cx="24" cy="24" r="16.5"/><path d="M19 19.5a5 5 0 1 1 7 4.6c-1.7 1-2 2-2 3.6"/>' + F('M24 33.2a1.9 1.9 0 1 0 .01 0z')),
+  jarvis: S('<circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="8"/><path d="M24 8v4M24 36v4M8 24h4M36 24h4"/>' + F('M24 21a3 3 0 1 0 .01 0z'), 2.8),
+  hand: S('<path d="M14 29V19a2.4 2.4 0 0 1 4.8 0V13a2.4 2.4 0 0 1 4.8 0v1.5a2.4 2.4 0 0 1 4.8 0V17a2.4 2.4 0 0 1 4.8 0v13c0 7-4 10.5-9.4 10.5-5 0-7.4-3-10-8.5z"/>', 2.8),
+  vol: S('<path d="M9 20h6l9-7.5v23L15 28.5H9z"/><path d="M30.5 18.5q4 5.5 0 11M35 14q7 10 0 20"/>', 3)
+};
 const clock = makePanel(`<div class="clk"><b class="t">--:--</b><span class="d"></span></div>`, 330, 'clockp');
 const wx = makePanel(`<div class="wx"><div class="wxTop"><b class="wxT">--°</b><span class="wxI">⛅</span></div>
   <div id="wxC" class="wxC">Getting weather…</div><div class="sub wxL"></div><div class="hrs wxH"></div></div>`, 380, 'wxp');
@@ -484,16 +513,16 @@ tickClock(); setInterval(tickClock, 5000);
 const cc = makePanel(`
   <div class="cch"><b>Centre de contrôle</b><span class="vrVal"></span></div>
   <div class="cgrid">
-    <button class="ctile" data-act="vrToggle" data-t="vr"><i>🥽</i>Mode casque</button>
-    <button class="ctile" data-act="lens" data-t="lens"><i>◎</i><span class="lensB">Caméra 0,5×</span></button>
-    <button class="ctile" data-act="jarvis" data-t="jarvis"><i>◈</i>Jarvis</button>
+    <button class="ctile" data-act="vrToggle" data-t="vr"><i>${ICO.vr}</i>Mode casque</button>
+    <button class="ctile" data-act="lens" data-t="lens"><i>${ICO.snap}</i><span class="lensB">Caméra 0,5×</span></button>
+    <button class="ctile" data-act="jarvis" data-t="jarvis"><i>${ICO.jarvis}</i>Jarvis</button>
     <button class="ctile" data-act="gaze" data-t="gaze"><i>◉</i>Clic au regard</button>
-    <button class="ctile" data-act="skel" data-t="skel"><i>✋</i>Mains</button>
+    <button class="ctile" data-act="skel" data-t="skel"><i>${ICO.hand}</i>Mains</button>
     <button class="ctile" data-act="recenter"><i>⌖</i>Recentrer</button>
-    <button class="ctile" data-act="snap"><i>📸</i>Capture</button>
-    <button class="ctile" data-act="sound"><i>🔊</i>Son</button>
-    <button class="ctile" data-act="wx" data-t="wx"><i>☀</i>Météo</button>
-    <button class="ctile" data-act="menu"><i>⚙</i>Plus de réglages</button>
+    <button class="ctile" data-act="snap"><i>${ICO.snap}</i>Capture</button>
+    <button class="ctile" data-act="sound"><i>${ICO.vol}</i>Son</button>
+    <button class="ctile" data-act="wx" data-t="wx"><i>${ICO.wx}</i>Météo</button>
+    <button class="ctile" data-act="menu"><i>${ICO.set}</i>Plus de réglages</button>
   </div>
   <div class="csec">Luminosité de la pièce</div>
   <div class="crow"><button class="rb" data-act="dimD" data-v="-.1">−</button><div class="dimbar"><i class="dimI"></i></div><button class="rb" data-act="dimD" data-v=".1">+</button></div>
@@ -502,18 +531,19 @@ const cc = makePanel(`
   <div class="crow" style="margin-top:16px"><button data-act="ccClose" class="tint" style="flex:1">Fermer</button></div>`, 640, 'ccp', 1500);
 cc.element.hidden = true;
 const ENVS = [['room', 'Passthrough', 'linear-gradient(135deg,#7d8ba3,#2a3342)'], ['space', 'Espace', 'radial-gradient(circle at 30% 30%,#4a3aa8,#03050b 72%)'],
-  ['dusk', 'Crépuscule', 'linear-gradient(#2b2d6e,#b45a8e 60%,#ff9a5c)'], ['aurora', 'Aurore', 'linear-gradient(#04101f,#0c6b55 70%,#52ffb0)']];
+  ['dusk', 'Crépuscule', 'linear-gradient(#2b2d6e,#b45a8e 60%,#ff9a5c)'], ['aurora', 'Aurore', 'linear-gradient(#04101f,#0c6b55 70%,#52ffb0)'],
+  ['office', 'Bureau', 'linear-gradient(#2b2f73,#ffa766 50%,#3a281c 51%)']];
 const APPS = [
-  ['YouTube', '▶', '#ff3b30', 'ytHere'], ['Navigateur', '🌐', '#0a84ff', 'webHere'], ['Spotify', '♫', '#1db954', 'spotify'],
-  ['Plans', '📍', '#34c759', 'maps'], ['Clavier', '⌨', '#8e8e93', 'kb'], ['Dessin', '✎', '#ff375f', 'draw'],
-  ['Ballons', '🎈', '#ff9f0a', 'game'], ['Objets 3D', '🧊', '#32ade6', 'obj'], ['Météo', '☀', '#ffb340', 'wxHere'],
-  ['Instagram', '◎', '#c13584', 'ext', 'https://instagram.com'], ['X', '𝕏', '#1c1c1e', 'ext', 'https://x.com'], ['Bourse', '📈', '#30b050', 'stHere'],
-  ['Netflix', 'N', '#e50914', 'ext', 'https://www.netflix.com'], ['Capture', '📸', '#ff7a1a', 'snap'], ['PS5', '🎮', '#2f5bd3', 'psHere'],
-  ['Réglages', '⚙', '#636366', 'cc'], ['Casque', '🥽', '#5e5ce6', 'vrToggle'], ['Horloge', '🕐', '#5b5b66', 'clockHere'], ['Aide', '✋', '#6e56cf', 'infoHere'], ['Jarvis', '◈', '#0a9fc2', 'jarvis']
+  ['YouTube', 'yt', '#ff3b30', 'ytHere'], ['Navigateur', 'web', '#0a84ff', 'webHere'], ['Spotify', 'spotify', '#1db954', 'spotify'],
+  ['Plans', 'maps', '#34c759', 'maps'], ['Clavier', 'kb', '#8e8e93', 'kb'], ['Dessin', 'draw', '#ff375f', 'draw'],
+  ['Objets 3D', 'obj', '#32ade6', 'obj'], ['Météo', 'wx', '#ffb340', 'wxHere'],
+  ['Instagram', 'insta', '#c13584', 'ext', 'https://instagram.com'], ['X', 'x', '#1c1c1e', 'ext', 'https://x.com'], ['Bourse', 'stocks', '#30b050', 'stHere'],
+  ['Netflix', 'netflix', '#e50914', 'ext', 'https://www.netflix.com'], ['Capture', 'snap', '#ff7a1a', 'snap'],
+  ['Réglages', 'set', '#636366', 'cc'], ['Casque', 'vr', '#5e5ce6', 'vrToggle'], ['Horloge', 'clock', '#5b5b66', 'clockHere'], ['Aide', 'help', '#6e56cf', 'infoHere'], ['Jarvis', 'jarvis', '#0a9fc2', 'jarvis']
 ];
 const SVG_APPS = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>';
 const SVG_ENV = '<svg viewBox="0 0 24 24"><path d="M3 19 9.5 8l4 6 2.5-3.5L21 19z"/><circle cx="17" cy="6" r="1.8"/></svg>';
-const tile = ([n, ic, c, a, u]) => `<button class="appt" data-act="${a}" ${u ? `data-u="${u}"` : ''}><span class="ico" style="--c:${c}">${ic}</span>${n}</button>`;
+const tile = ([n, ic, c, a, u]) => `<button class="appt" data-act="${a}" ${u ? `data-u="${u}"` : ''}><span class="ico" style="--c:${c}">${ICO[ic]}</span>${n}</button>`;
 const PAGE_ROWS = [4, 5, 4], PER_PAGE = 13;
 const pages = []; for (let i = 0; i < APPS.length; i += PER_PAGE) pages.push(APPS.slice(i, i + PER_PAGE));
 const pageHtml = list => { let i = 0, out = ''; for (const n of PAGE_ROWS){ const r = list.slice(i, i + n); i += n; if (r.length) out += `<div class="arow">${r.map(tile).join('')}</div>`; } return out; };
@@ -685,7 +715,95 @@ function drawSky(kind, t){
   }
   ex.restore();
 }
-function drawEnv(t){ if (world === 'space') drawSpace(); else drawSky(world, t); }
+/* ---------- office world: glass office high up in a New York tower, empty desk, keyboard, mouse, blank monitor ---------- */
+const OV = (x, y, z) => new THREE.Vector3(x, y, z);
+const OF = {};
+function ofBuild(){
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const mkTex = (base, lit) => { const c = document.createElement('canvas'); c.width = 40; c.height = 120; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 120); gr.addColorStop(0, base[0]); gr.addColorStop(1, base[1]); g.fillStyle = gr; g.fillRect(0, 0, 40, 120);
+    for (let y = 3; y < 118; y += 5) for (let x = 3; x < 38; x += 5){ const r = rnd(); if (r < lit){ g.fillStyle = r < lit * .15 ? '#a9d6ff' : r < lit * .6 ? '#ffd88a' : '#fff0c8'; g.globalAlpha = .55 + rnd() * .45; g.fillRect(x, y, 3, 3); } }
+    g.globalAlpha = 1; c.base = base[1]; return c; };
+  const layers = [
+    {tex: Array.from({length: 8}, () => mkTex(['#3a4570', '#2a3358'], .22)), gap: [.07, .12], top: [-.34, -.12], n: 0},
+    {tex: Array.from({length: 8}, () => mkTex(['#222c4c', '#161d38'], .3)), gap: [.08, .15], top: [-.3, .02], n: 1},
+    {tex: Array.from({length: 8}, () => mkTex(['#141a33', '#0b0f22'], .36)), gap: [.1, .2], top: [-.22, .14], n: 2}];
+  OF.layers = layers.map(L => { const out = []; for (let th = 0; th < 6.283; ){ const w = L.gap[0] + rnd() * (L.gap[1] - L.gap[0]);
+    out.push({th: th + w / 2, w: w * 1.02, e: L.top[0] + rnd() * (L.top[1] - L.top[0]), t: L.tex[(rnd() * 8) | 0]}); th += w; } return out; });
+  // keyboard keys
+  OF.keys = []; const rows = [[14, 0], [14, .3], [13, .55], [12, .8], [1, 1]];
+  const kx0 = -230, kw = 460, kz0 = -690, kd = 130, rowD = kd / 5;
+  for (let r = 0; r < 5; r++){ const n = r === 4 ? 1 : rows[r][0], z1 = kz0 - r * rowD - 4, z2 = z1 - rowD + 8;
+    for (let k = 0; k < n; k++){ const wk = kw / (r === 4 ? 1 : n), x1 = kx0 + k * wk + 3, x2 = x1 + wk - 6; const sp = r === 4; 
+      const xa = sp ? x1 + wk * .18 : x1, xb = sp ? x2 - wk * .18 : x2;
+      OF.keys.push([OV(xa, -409, z1), OV(xb, -409, z1), OV(xb, -409, z2), OV(xa, -409, z2)]); } }
+  OF.kb = [OV(-245, -411, -685), OV(245, -411, -685), OV(245, -411, -830), OV(-245, -411, -830)];
+  OF.desk = [OV(-1300, -420, -380), OV(1300, -420, -380), OV(1300, -420, -1750), OV(-1300, -420, -1750)];
+  OF.deskEdge = [OV(-1300, -420, -380), OV(1300, -420, -380), OV(1300, -470, -380), OV(-1300, -470, -380)];
+  OF.base = [OV(-130, -418, -1410), OV(130, -418, -1410), OV(130, -418, -1520), OV(-130, -418, -1520)];
+  OF.neck = [OV(-32, -418, -1490), OV(32, -418, -1490), OV(32, -250, -1490), OV(-32, -250, -1490)];
+  const sx = 290, sy1 = -270, sy2 = 55, sz = -1500, b = 16;
+  OF.bez = [OV(-sx - b, sy1 - b, sz), OV(sx + b, sy1 - b, sz), OV(sx + b, sy2 + b, sz), OV(-sx - b, sy2 + b, sz)];
+  OF.scr = [OV(-sx, sy1, sz + 2), OV(sx, sy1, sz + 2), OV(sx, sy2, sz + 2), OV(-sx, sy2, sz + 2)];
+  OF.chin = [OV(-sx - b, sy1 - b, sz + 3), OV(sx + b, sy1 - b, sz + 3), OV(sx + b, sy1 + 4, sz + 3), OV(-sx - b, sy1 + 4, sz + 3)];
+  OF.pad = [OV(250, -419, -650), OV(480, -419, -650), OV(480, -419, -830), OV(250, -419, -830)];
+  OF.mouse = Array.from({length: 14}, (_, i) => { const a = i / 14 * 6.283; return OV(365 + Math.cos(a) * 24, -413, -735 + Math.sin(a) * 40); });
+  OF.mouseTop = Array.from({length: 14}, (_, i) => { const a = i / 14 * 6.283; return OV(365 + Math.cos(a) * 20, -405, -737 + Math.sin(a) * 34); });
+}
+function poly3(pts, fill, stroke){
+  const p = []; for (const q of pts){ const s = scrOf(q); if (s[2] > 1) return; p.push(s); }
+  ex.beginPath(); for (let i = 0; i < p.length; i++) i ? ex.lineTo(p[i][0], p[i][1]) : ex.moveTo(p[i][0], p[i][1]); ex.closePath();
+  if (fill){ ex.fillStyle = fill; ex.fill(); } if (stroke){ ex.strokeStyle = stroke; ex.lineWidth = 1; ex.stroke(); }
+}
+function drawOffice(t){
+  if (!OF.layers) ofBuild();
+  const h = horizon(), fl = focal(), R = Math.hypot(W, H);
+  ex.fillStyle = '#0b1020'; ex.fillRect(0, 0, W, H);
+  if (!h){ return; }
+  const d = th => { let a = (h.yaw - th) % 6.283; if (a > 3.1416) a -= 6.283; if (a < -3.1416) a += 6.283; return a; };
+  ex.save(); ex.translate(h.cx, h.cy); ex.rotate(h.ang);
+  const sky = ex.createLinearGradient(0, -fl * 1.3, 0, fl * .1);
+  sky.addColorStop(0, '#0a1233'); sky.addColorStop(.5, '#2b2f73'); sky.addColorStop(.8, '#b4558f'); sky.addColorStop(1, '#ffa766');
+  ex.fillStyle = sky; ex.fillRect(-R, -R * 2, R * 2, R * 2 + fl * .1);
+  { const a = d(1.1), u = fl * Math.tan(a); if (Math.abs(a) < 1.3){ const g = ex.createRadialGradient(u, fl * .02, 0, u, fl * .02, fl * .6); g.addColorStop(0, 'rgba(255,220,160,.9)'); g.addColorStop(.3, 'rgba(255,150,110,.4)'); g.addColorStop(1, 'rgba(255,110,120,0)'); ex.fillStyle = g; ex.fillRect(u - fl, -fl * 1.2, fl * 2, fl * 1.5); } }
+  ex.fillStyle = '#16193a'; ex.fillRect(-R, fl * .05, R * 2, R * 3);
+  OF.layers.forEach((L, li) => {
+    for (const b of L.map ? L : L){ const a = d(b.th); if (Math.abs(a) > 1.25) continue;
+      const u1 = fl * Math.tan(a + b.w / 2), u2 = fl * Math.tan(a - b.w / 2), y = -fl * Math.tan(b.e);
+      const bw = Math.abs(u2 - u1) + 1, bx = Math.min(u1, u2); ex.drawImage(b.t, bx, y, bw, bw * 3); ex.fillStyle = b.t.base; ex.fillRect(bx, y + bw * 3 - 1, bw, fl * 4); }
+    if (li === 0 || li === 1){ const g = ex.createLinearGradient(0, -fl * .25, 0, fl * .6); g.addColorStop(0, 'rgba(255,150,120,0)'); g.addColorStop(.5, `rgba(255,140,120,${li ? .1 : .18})`); g.addColorStop(1, 'rgba(60,50,110,.25)'); ex.fillStyle = g; ex.fillRect(-R, -fl * .25, R * 2, fl * 2.2); }
+    if (li === 1){   // Empire State-like landmark
+      const a0 = d(.55); if (Math.abs(a0) < 1.2){
+        [[.034, .0], [.024, .085], [.015, .13], [.008, .16]].forEach(([w, e]) => { const u1 = fl * Math.tan(a0 + w), u2 = fl * Math.tan(a0 - w); ex.fillStyle = '#0f1530'; ex.fillRect(u2, -fl * Math.tan(e), u1 - u2, fl * 4); });
+        const u = fl * Math.tan(a0); ex.fillRect(u - 2, -fl * Math.tan(.25), 4, fl * .2);
+        ex.fillStyle = '#ffd98a'; for (let i = 0; i < 40; i++){ const w = ((i * 37) % 9 - 4) * .004; ex.globalAlpha = .6; ex.fillRect(fl * Math.tan(a0 + w), -fl * Math.tan(.01 + (i % 8) * .02), 3, 3); }
+        ex.globalAlpha = .5 + .5 * Math.sin(t * 3); ex.fillStyle = '#ff4a4a'; ex.beginPath(); ex.arc(u, -fl * Math.tan(.25), 3.5, 0, 7); ex.fill(); ex.globalAlpha = 1; } }
+  });
+  // ceiling + floor + glass wall
+  const yc = -fl * Math.tan(.32), yf = fl * Math.tan(.5);
+  ex.fillStyle = '#12151c'; ex.fillRect(-R, -R * 3, R * 2, R * 3 + yc);
+  const lg = ex.createLinearGradient(0, yc - fl * .35, 0, yc); lg.addColorStop(0, '#0c0e13'); lg.addColorStop(1, '#1d222d'); ex.fillStyle = lg; ex.fillRect(-R, yc - fl * .35, R * 2, fl * .35);
+  ex.fillStyle = '#17120e'; ex.fillRect(-R, yf, R * 2, R * 3);
+  ex.fillStyle = 'rgba(150,190,235,.06)'; ex.fillRect(-R, yc, R * 2, yf - yc);
+  for (let k = 0; k < 18; k++){ const a = d(k * 6.283 / 18); if (Math.abs(a) > 1.35) continue; const u = fl * Math.tan(a);
+    ex.fillStyle = '#0a0c11'; ex.fillRect(u - 5, yc, 10, yf - yc); ex.fillStyle = 'rgba(255,255,255,.08)'; ex.fillRect(u + 5, yc, 1.5, yf - yc); }
+  ex.fillStyle = '#0a0c11'; ex.fillRect(-R, yc - 3, R * 2, 6); ex.fillRect(-R, yf - 3, R * 2, 6);
+  { const g = ex.createLinearGradient(-R, 0, R, 0), p = ((t * .03) % 1); ex.save(); ex.globalAlpha = .07; ex.fillStyle = '#fff'; ex.beginPath(); const x0 = -R + p * R * 2; ex.moveTo(x0, yc); ex.lineTo(x0 + 140, yc); ex.lineTo(x0 + 40, yf); ex.lineTo(x0 - 100, yf); ex.fill(); ex.restore(); }
+  ex.restore();
+  // desk and equipment (true 3D)
+  poly3(OF.desk, '#3a281c'); poly3(OF.deskEdge, '#24170f');
+  ex.strokeStyle = 'rgba(255,220,170,.07)'; ex.lineWidth = 1;
+  for (let i = -9; i <= 9; i++){ const a = scrOf(OV(i * 130, -420, -400)), b = scrOf(OV(i * 130, -420, -1740)); if (a[2] > 1 || b[2] > 1) continue; ex.beginPath(); ex.moveTo(a[0], a[1]); ex.lineTo(b[0], b[1]); ex.stroke(); }
+  poly3(OF.pad, '#15171c'); poly3(OF.base, '#9aa0ab'); poly3(OF.neck, '#7c828d');
+  poly3(OF.bez, '#0b0c0f', '#2b2e36');
+  { const p = OF.scr.map(scrOf); if (!p.some(q => q[2] > 1)){ const gr = ex.createLinearGradient(p[3][0], p[3][1], p[1][0], p[1][1]); gr.addColorStop(0, '#12151c'); gr.addColorStop(.5, '#06070a'); gr.addColorStop(1, '#10131a'); poly3(OF.scr, gr);
+      ex.save(); ex.globalAlpha = .06; poly3([OF.scr[3], OF.scr[2], OV(OF.scr[2].x - 330, OF.scr[2].y, OF.scr[2].z), OV(OF.scr[3].x + 40, OF.scr[0].y, OF.scr[0].z)], '#fff'); ex.restore(); } }
+  poly3(OF.chin, '#16181d'); { const p = scrOf(OV(0, -270, -1497)); if (p[2] < 1){ ex.fillStyle = `rgba(255,255,255,${.35 + .25 * Math.sin(t * 2)})`; ex.beginPath(); ex.arc(p[0], p[1], 2.2, 0, 7); ex.fill(); } }
+  poly3(OF.kb, '#20232a', '#3a3e48');
+  for (const k of OF.keys) poly3(k, '#343944', '#12141a');
+  poly3(OF.mouse, '#d4d8df'); poly3(OF.mouseTop, '#eef0f4');
+}
+function drawEnv(t){ if (world === 'space') drawSpace(); else if (world === 'office') drawOffice(t); else drawSky(world, t); }
 
 /* ---------- 3D objects ---------- */
 const objects = [];
@@ -1196,7 +1314,7 @@ function restoreLayout(){
   }
   $('#bKeep').textContent = 'Garder les dessins : ' + (keepDraw ? 'Oui' : 'Non');
   if (keepDraw) for (const s of L.strokes || []){ if (s.on){ if (NAMED[s.on]) strokes.push({c: s.c, panel: NAMED[s.on], pts: s.pts.map(a => new THREE.Vector3().fromArray(a))}); } else strokes.push({c: s.c, pts: s.pts.map(abs)}); }
-  setWorld(ENVS.some(e => e[0] === L.world) ? L.world : 'room');
+  setWorld('room');   // always start in reality
   return true;
 }
 
@@ -1272,6 +1390,29 @@ function jvBeep(up){
 }
 function jvWake(text){ if (jv.st !== 'active') jvBeep(true); jv.st = 'active'; jv.heard = performance.now(); jv.reply = ''; jv.text = text || 'À votre service.'; }
 function jvSleep(){ if (jv.st === 'active') jvBeep(false); jv.st = 'idle'; jv.reply = ''; }
+const WORLDS = [[/realite|reel|passthrough|camera|normal/, 'room', 'réalité'], [/espace|space|galaxie|etoile/, 'space', 'espace'], [/bureau|office|new york|gratte|tour/, 'office', 'bureau'],
+  [/crepuscule|coucher/, 'dusk', 'crépuscule'], [/aurore|boreale/, 'aurora', 'aurore']];
+const APPKW = [[/youtube|video/, 'YouTube'], [/navigateur|internet|safari|google/, 'Navigateur'], [/spotify|musique/, 'Spotify'], [/plans?\b|carte|maps/, 'Plans'], [/clavier/, 'Clavier'], [/dessin|dessine/, 'Dessin'],
+  [/ballon/, 'Ballons'], [/objet|3d/, 'Objets 3D'], [/meteo/, 'Météo'], [/instagram|insta\b/, 'Instagram'], [/twitter|\bx\b/, 'X'], [/bourse|action/, 'Bourse'], [/netflix|film|serie/, 'Netflix'],
+  [/capture|photo|screenshot/, 'Capture'], [/ps5|playstation|console/, 'PS5'], [/horloge|heure/, 'Horloge'], [/\baide\b/, 'Aide']];
+function jvCmd(t){
+  const tag = (k, f) => { const n = performance.now(); if (jv.last && jv.last[0] === k && n - jv.last[1] < 3500) return jv.last[2]; const r = f(); jv.last = [k, n, r]; return r; };
+  if (/merci|c.est bon|rendors|silence|tais/.test(t)) return tag('sleep', () => { setTimeout(jvSleep, 1200); return 'À votre service.'; });
+  if (/ferme.*(tout|fenetre|appli)|tout fermer/.test(t)) return tag('closeall', () => { for (const o of panels){ o.element.hidden = true; } try { ytCmd('pauseVideo'); } catch {} return 'Tout est fermé'; });
+  if (/(sors|quitte|arrete).*casque/.test(t)) return tag('vroff', () => { setVR(false); return 'Mode casque désactivé'; });
+  if (/(mode|passe|mets|active).*casque|casque.*(on|active)/.test(t)) return tag('vron', () => { setVR(true); return 'Mode casque activé'; });
+  if (/(plus )?sombre|assombri|baisse la lumiere/.test(t)) return tag('dim+', () => { setDim(dim + .25); return 'Luminosité réduite'; });
+  if (/(plus )?clair|eclaircis|lumiere/.test(t)) return tag('dim-', () => { setDim(dim - .25); return 'Luminosité augmentée'; });
+  if (/mode|passe|mets|va |active|decor|environnement|bascule|emmene|retour|retourne|ramene/.test(t) || t.split(/\s+/).length <= 3)
+    for (const [re, id, n] of WORLDS) if (re.test(t)) return tag('w' + id, () => { setWorld(id); home.element.hidden = true; return 'Mode ' + n + ' activé'; });
+  if (/accueil|menu|applications|applis/.test(t)) return tag('home', () => { front(home); return 'Accueil ouvert'; });
+  if (/reglage|parametre|centre de controle/.test(t)) return tag('cc', () => { front(cc); return 'Réglages ouverts'; });
+  for (const [re, name] of APPKW) if (re.test(t)) return tag('a' + name, () => {
+    const b = [...home.element.querySelectorAll('.appt')].find(x => x.textContent.trim().endsWith(name)); if (!b) return null;
+    if (b.dataset.act === 'ext'){ const w = window.open(b.dataset.u, '_blank'); if (!w){ front(home); return 'Touche ' + name + ' pour l\u2019ouvrir (iOS l\u2019exige)'; } return name + ' lancé'; }
+    run(b); return name + ' lancé'; });
+  return null;
+}
 function jvStart(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR){ toast('Reconnaissance vocale indisponible (active Siri et la dictée dans Réglages)'); return false; }
@@ -1285,7 +1426,9 @@ function jvStart(){
       const m = norm(txt).match(WAKE), said = m ? txt.slice(m.index + m[0].length).replace(/^[\s,.!?:;-]+/, '').trim() : txt.trim();
       if (jv.st !== 'active'){ if (m) jvWake(said ? '« ' + said + ' »' : 'À votre service.'); else continue; }
       else if (said){ jv.text = '« ' + said + ' »'; jv.heard = performance.now(); }
-      if (res.isFinal && said && jv.st === 'active'){ jv.reply = "IA pas encore connectée"; jv.heard = performance.now(); }
+      const out = said && jv.st === 'active' ? jvCmd(norm(said)) : null;
+      if (out){ jv.reply = out; jv.heard = performance.now(); }
+      else if (res.isFinal && said && jv.st === 'active'){ jv.reply = "Je n'ai pas compris"; jv.heard = performance.now(); }
     }
   };
   r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){ jvStop(); toast('Micro refusé : autorise-le dans Safari'); ccSync(); } };
@@ -1363,7 +1506,7 @@ function loop(now){
   if (now - fpsT > 1000){
     fps = frames; frames = 0; fpsT = now;
     $('#dot').classList.toggle('ok', tips.length > 0);
-    $('#chipT').textContent = (hl ? (sides ? 'Mains : ' + sides : 'Montre ta main') + ` · ${fps} fps` : 'Mains désactivées') + (motionOK && ori ? '' : ' · Sans mouvement') + (jv.on ? ' · 🎙 Jarvis' : '');
+    $('#chipT').textContent = (hl ? (sides ? 'Mains : ' + sides : 'Montre ta main') + ` · ${fps} fps` : 'Mains désactivées') + (motionOK && ori ? '' : ' · Sans mouvement') + (jv.on ? ' · Jarvis ●' : '');
   }
   requestAnimationFrame(loop);
 }
@@ -1518,7 +1661,7 @@ async function setLens(z){
 
 /* Jarvis on/off switch on the start screen (remembered) */
 let jvPref = false; try { jvPref = localStorage.getItem('skvJarvis') === '1'; } catch {}
-const jUi = () => { const b = $('#goJ'); b.textContent = '🎙 Jarvis : ' + (jvPref ? 'activé' : 'désactivé'); b.classList.toggle('sel', jvPref); };
+const jUi = () => { const b = $('#goJ'); b.textContent = 'Jarvis : ' + (jvPref ? 'activé' : 'désactivé'); b.classList.toggle('sel', jvPref); };
 jUi(); $('#goJ').addEventListener('click', () => { jvPref = !jvPref; try { localStorage.setItem('skvJarvis', jvPref ? '1' : ''); } catch {} jUi(); });
 
 /* ---------- start ---------- */
