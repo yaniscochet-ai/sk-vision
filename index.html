@@ -197,7 +197,8 @@ body.vr::after{content:"";position:fixed;top:0;bottom:0;left:calc(50% - 1px);wid
 #start ul{margin:0 0 24px;padding-left:20px;color:var(--ink2)}
 #start li{margin-bottom:4px}
 #go{width:100%;min-height:60px;font-size:19px;margin-bottom:10px}
-#goVR{width:100%;min-height:60px;font-size:19px}
+#goVR,#goJ{width:100%;min-height:60px;font-size:19px}
+#goJ{margin-top:10px}
 #st{margin-top:14px;font-size:15px;color:#a8e6ff;min-height:22px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -262,6 +263,7 @@ body.vr::after{content:"";position:fixed;top:0;bottom:0;left:calc(50% - 1px);wid
     </ul>
     <button id="go" class="tint">Démarrer</button>
     <button id="goVR">🥽 Mode casque</button>
+    <button id="goJ">🎙 Jarvis : désactivé</button>
     <p style="font-size:14px;margin:14px 0 0">Mode casque : tourne le téléphone en paysage, lance, puis glisse-le dans le casque. Appuie sur le bouton du casque pour ouvrir l'Accueil, maintiens-le 3 s pour quitter.</p>
     <div id="st"></div>
   </div>
@@ -459,7 +461,7 @@ function stockOverview(){
 }
 let kText = '';
 const kShow = () => { q(kb, '.ktext').textContent = kText; };
-function front(o, yOff = 0, yaw = 0){ o.element.hidden = false; toggleMenu(false); if (o !== home) home.element.hidden = true; if (o !== cc) cc.element.hidden = true; const d = fwd().applyAxisAngle(UP, yaw); d.y += yOff; place(o, d.normalize(), o.userData.dist); }
+function front(o, yOff = 0, yaw = 0){ if (o === vid && !ytId) loadYT('aqz-KE-bpKQ'); o.element.hidden = false; toggleMenu(false); if (o !== home) home.element.hidden = true; if (o !== cc) cc.element.hidden = true; const d = fwd().applyAxisAngle(UP, yaw); d.y += yOff; place(o, d.normalize(), o.userData.dist); }
 const webHist = [];
 function openWeb(u, push = true){
   if (!/^https?:\/\//i.test(u)) u = /\.[a-z]{2,}(\/|$)/i.test(u) && !/\s/.test(u) ? 'https://' + u : 'https://en.m.wikipedia.org/w/index.php?search=' + encodeURIComponent(u);
@@ -850,7 +852,7 @@ const acts = {
   hTab: e => { const envs = e.dataset.t === 'envs'; q(home, '.apages').hidden = envs; q(home, '.pdots').hidden = envs; q(home, '.envgrid').hidden = !envs; home.element.querySelectorAll('.htabs [data-t]').forEach(b => b.classList.toggle('sel', b === e)); },
   hPage: e => { const p = +e.dataset.p; home.element.querySelectorAll('.apage').forEach(g => { g.hidden = +g.dataset.p !== p; }); home.element.querySelectorAll('.pdots button').forEach(b => b.classList.toggle('on', b === e)); },
   clockHere: () => front(clock), infoHere: () => front(info),
-  jarvis: () => { if (jv.on){ jvStop(); toast('Jarvis désactivé'); } else if (jvStart()){ jvWake('Dis « Jarvis » pour me réveiller'); toast('Jarvis écoute : dis « Jarvis »'); } ccSync(); },
+  jarvis: () => { if (jv.on){ jvStop(); toast('Jarvis désactivé'); } else if (jvStart()){ jvWake('Dis « Jarvis » pour me réveiller'); toast('Jarvis écoute : dis « Jarvis »'); } jvPref = jv.on; try { localStorage.setItem('skvJarvis', jvPref ? '1' : ''); } catch {} ccSync(); },
   env: e => setWorld(e.dataset.e),
   dimD: e => setDim(dim - +e.dataset.v),
   gaze: () => { gazeOn = !gazeOn; try { localStorage.setItem('skvGaze', gazeOn ? '1' : ''); } catch {} ccSync(); toast(gazeOn ? 'Clic au regard : fixe un bouton 1 s' : 'Clic au regard désactivé'); },
@@ -903,7 +905,7 @@ const acts = {
   recenter: () => { layout(); objects.forEach((o, i) => o.position.copy(flatFwd().applyAxisAngle(UP, (i - (objects.length - 1) / 2) * .35)).multiplyScalar(900)); toast('Moved everything in front of you'); },
   skel: () => { showSkel = !showSkel; ccSync(); },
   wx: () => { wx.element.hidden = !wx.element.hidden; ccSync(); },
-  load: () => { const id = parseId($('#url').value); if (!id) return toast('That does not look like a YouTube link'); loadYT(id); toggleMenu(false); toast('Loaded. Pinch Play, then tap Unmute on the video once for sound'); },
+  load: () => { const id = parseId($('#url').value); if (!id) return toast('That does not look like a YouTube link'); loadYT(id); front(vid); toast('Loaded. Pinch Play, then tap Unmute on the video once for sound'); },
   draw: () => { setMode('draw'); toast('Pinch and move to draw. Hand closer = nearer'); },
   game: () => startGame(),
   obj: () => { addObject(); toggleMenu(false); },
@@ -1187,26 +1189,21 @@ function saveLayout(){
 function restoreLayout(){
   homeYaw = yawOf(flatFwd());
   let L = null; try { L = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch {}
-  if (!L){ layout(); toast('Pinch Play to start, then tap 🔊 (bottom left) for sound'); return false; }
+  if (!L){ layout(); return false; }
   for (const [k, v] of Object.entries(L.panels || {})){
     const o = NAMED[k]; if (!o || !v.p) continue;
     o.userData.dist = v.d || o.userData.dist; place(o, abs(v.p), o.userData.dist); o.element.hidden = !!v.h;
   }
-  if (L.web){ webHist.push(L.web); q(web, '.wf').src = L.web; q(web, '.wOpen').href = L.web; }
-  if (L.st && !/NSE|BSE/.test(L.st)) q(stocks, '.stf').src = L.st;
-  if (!sp.element.hidden) spInit();
-  if (L.yt && L.yt !== ytId) loadYT(L.yt);
-  for (const d of L.objs || []){ const g = addObject(d.k); g.position.copy(abs(d.p)); g.scale.setScalar(d.s || .7); g.rotation.set(d.r[0], d.r[1], 0); }
   $('#bKeep').textContent = 'Garder les dessins : ' + (keepDraw ? 'Oui' : 'Non');
   if (keepDraw) for (const s of L.strokes || []){ if (s.on){ if (NAMED[s.on]) strokes.push({c: s.c, panel: NAMED[s.on], pts: s.pts.map(a => new THREE.Vector3().fromArray(a))}); } else strokes.push({c: s.c, pts: s.pts.map(abs)}); }
   setWorld(ENVS.some(e => e[0] === L.world) ? L.world : 'room');
-  toast('Welcome back. Layout restored. Pinch Play, then tap 🔊 for sound');
   return true;
 }
 
 /* ---------- touch mode: lay one screen flat so finger taps reach the player inside it ---------- */
 let flatO = null, flatSaved = null;
 function flatOn(o){
+  if (o === vid && !ytId) loadYT('aqz-KE-bpKQ');
   if (flatO) flatOff();
   flatO = o; o.element.hidden = false; hideRing(); toggleMenu(false);
   const camEl = css.domElement.firstChild.firstChild, el = o.element;
@@ -1460,7 +1457,6 @@ function setVR(on){
     if (cam.srcObject) buildEyeR();
     try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch {}
     try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch {}
-    if (started) vrHelp();
   } else {
     eyeR.innerHTML = ''; worldR = null; ytR = null;
     try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch {}
@@ -1520,10 +1516,16 @@ async function setLens(z){
   } catch { toast('Impossible de changer de caméra'); }
 }
 
+/* Jarvis on/off switch on the start screen (remembered) */
+let jvPref = false; try { jvPref = localStorage.getItem('skvJarvis') === '1'; } catch {}
+const jUi = () => { const b = $('#goJ'); b.textContent = '🎙 Jarvis : ' + (jvPref ? 'activé' : 'désactivé'); b.classList.toggle('sel', jvPref); };
+jUi(); $('#goJ').addEventListener('click', () => { jvPref = !jvPref; try { localStorage.setItem('skvJarvis', jvPref ? '1' : ''); } catch {} jUi(); });
+
 /* ---------- start ---------- */
 $('#go').addEventListener('click', async () => {
   const stEl = $('#st'), st = t => stEl.textContent = t;
   $('#go').disabled = true;
+  if (jvPref) jvStart();   // must run inside the tap so Safari allows the microphone
   try {
     if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function')
       motionOK = (await DeviceOrientationEvent.requestPermission()) === 'granted';
@@ -1539,11 +1541,12 @@ $('#go').addEventListener('click', async () => {
   st('Chargement du suivi des mains (environ 8 Mo)…');
   try { await loadHands(st); } catch { toast('Suivi des mains indisponible. Le toucher fonctionne toujours'); }
   $('#start').remove();
-  loadYT('aqz-KE-bpKQ'); loadWeather(); setInterval(loadWeather, 15 * 60 * 1000);
+  for (const o of panels) o.element.hidden = true;   // nothing is open until you tap it
+  loadWeather(); setInterval(loadWeather, 15 * 60 * 1000);
   layout(); if (vr) buildEyeR(); requestAnimationFrame(loop);
   addEventListener('pagehide', saveLayout); document.addEventListener('visibilitychange', () => { if (document.hidden) saveLayout(); });
   started = true; lensUi(); setDim(dim);
-  setTimeout(() => { restoreLayout(); setInterval(saveLayout, 3000); setInterval(ccSync, 1000); if (vr) vrHelp(); }, 450);
+  setTimeout(() => { restoreLayout(); setInterval(saveLayout, 3000); setInterval(ccSync, 1000); for (const o of panels) o.element.hidden = true; }, 450);
   if (!motionOK) toast('Mouvement désactivé : les fenêtres ne resteront pas en place');
 });
 }
