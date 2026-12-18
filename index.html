@@ -69,6 +69,7 @@ button:disabled{opacity:.5}
 .pcc{font-size:48px;letter-spacing:.3em;color:#5ee0ff;line-height:1;padding-left:.3em}
 .pcg{display:grid;grid-template-columns:repeat(3,96px);gap:8px}
 .pcg button{min-height:54px;font-size:24px;padding:0}
+.pcmic{min-height:44px;font-size:16px;padding:0 20px}
 .pcs{color:var(--ink2);font-size:14px;max-width:420px;text-align:center}
 /* window bar under each window: close · grab bar · size */
 .wch{position:absolute;left:0;right:0;top:100%;margin-top:18px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 4px;pointer-events:none}
@@ -404,7 +405,7 @@ function spInit(){
 const ps = makePanel(`
   <div class="wbar"><b style="font-size:22px;align-self:center;margin-right:auto;padding-left:6px">PC/MAC</b>
     <button data-act="psCode">Saisir le code</button><button data-act="gameMode" class="gmB">⚡ Mode jeu</button><button data-act="psUnmute" class="psSnd">🔊 Son</button><button data-act="psClose">Fermer</button></div>
-  <div class="scr" style="position:relative"><canvas class="castC" width="1280" height="720"></canvas><div class="pcpad" data-mir><b class="pcc">····</b><div class="pcg"><button data-act="pcK" data-k="1" data-keep>1</button><button data-act="pcK" data-k="2" data-keep>2</button><button data-act="pcK" data-k="3" data-keep>3</button><button data-act="pcK" data-k="4" data-keep>4</button><button data-act="pcK" data-k="5" data-keep>5</button><button data-act="pcK" data-k="6" data-keep>6</button><button data-act="pcK" data-k="7" data-keep>7</button><button data-act="pcK" data-k="8" data-keep>8</button><button data-act="pcK" data-k="9" data-keep>9</button><button data-act="pcDel" data-keep>⌫</button><button data-act="pcK" data-k="0" data-keep>0</button><button data-act="pcGo" data-keep class="tint">OK</button></div><small class="pcs">Entre le code à 4 chiffres affiché sur la page cast</small></div></div>
+  <div class="scr" style="position:relative"><canvas class="castC" width="1280" height="720"></canvas><div class="pcpad" data-mir><b class="pcc">····</b><div class="pcg"><button data-act="pcK" data-k="1" data-keep>1</button><button data-act="pcK" data-k="2" data-keep>2</button><button data-act="pcK" data-k="3" data-keep>3</button><button data-act="pcK" data-k="4" data-keep>4</button><button data-act="pcK" data-k="5" data-keep>5</button><button data-act="pcK" data-k="6" data-keep>6</button><button data-act="pcK" data-k="7" data-keep>7</button><button data-act="pcK" data-k="8" data-keep>8</button><button data-act="pcK" data-k="9" data-keep>9</button><button data-act="pcDel" data-keep>⌫</button><button data-act="pcK" data-k="0" data-keep>0</button><button data-act="pcGo" data-keep class="tint">OK</button></div><button data-act="pcMic" data-keep class="pcmic">Dicter le code</button><small class="pcs">Entre le code à 4 chiffres affiché sur la page cast</small></div></div>
   <p class="sub psSt" data-mir style="margin:10px 6px 0">Sur ton Mac/PC ouvre <b>yaniscochet-ai.github.io/sk-vision/cast.html</b> (Chrome est le mieux), then Menu → PC/MAC cast → type the code.</p>`, 960, 'psp', 1950);
 ps.element.hidden = true;
 let castPeer = null;
@@ -427,7 +428,7 @@ const PH = (() => { const h = new URLSearchParams(location.search).get('ph'); if
 const psSt = t => { q(ps, '.psSt').textContent = t; const p = q(ps, '.pcs'); if (p) p.textContent = t; };
 let pcCode = '';
 const pcShow = () => { q(ps, '.pcc').textContent = pcCode.padEnd(4, '·'); };
-function pcOpen(){ pcCode = ''; pcShow(); q(ps, '.pcpad').hidden = false; psSt('Entre le code à 4 chiffres affiché sur la page cast'); }
+function pcOpen(){ pcCode = ''; pcShow(); q(ps, '.pcpad').hidden = false; psSt(jv.on ? 'Dis les 4 chiffres à voix haute (« quatre deux sept un »)' : 'Tape le code, ou touche Dicter et dis-le à voix haute'); }
 function loadScript(src){ return new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); }
 async function castConnect(code){
   if (!/^\d{4}$/.test(code)) return psSt('Le code doit avoir 4 chiffres');
@@ -1014,6 +1015,7 @@ const acts = {
   kYT: () => { const id = parseId(kText); if (!id) return toast('Type or paste a YouTube link first'); loadYT(id); front(vid); toast('Tap the video once for sound'); },
   psHere: () => { front(ps); if (!castV.srcObject) pcOpen(); },
   pcK: e => { if (pcCode.length < 4){ pcCode += e.dataset.k; pcShow(); } if (pcCode.length === 4) castConnect(pcCode); },
+  pcMic: () => { if (!jv.on && !jvStart()) return; jvPref = true; try { localStorage.setItem('skvJarvis', '1'); } catch {} ccSync(); pcOpen(); },
   pcDel: () => { pcCode = pcCode.slice(0, -1); pcShow(); },
   pcGo: () => castConnect(pcCode),
   psCode: () => { pcOpen(); },
@@ -1423,8 +1425,41 @@ function jvCmd(t){
   for (const [re, name] of APPKW) if (re.test(t)) return tag('a' + name, () => {
     const b = [...home.element.querySelectorAll('.appt')].find(x => x.textContent.trim().endsWith(name)); if (!b) return null;
     if (b.dataset.act === 'ext'){ const w = window.open(b.dataset.u, '_blank'); if (!w){ front(home); return 'Touche ' + name + ' pour l\u2019ouvrir (iOS l\u2019exige)'; } return name + ' lancé'; }
-    run(b); return name + ' lancé'; });
+    run(b); if (name === 'PC/MAC'){ setTimeout(jvSleep, 1400); return 'Dis le code à 4 chiffres'; } return name + ' lancé'; });
   return null;
+}
+const UN = {zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9}, TEEN = {dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16}, TENS = {vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60};
+function wordsToDigits(t){
+  const w = t.replace(/[-,.]/g, ' ').split(/\s+/).filter(x => x && x !== 'et').map(x => (x in UN || x in TEEN || x in TENS) ? x : x.replace(/s$/, ''));
+  let out = '';
+  const ten = (i, base) => {   // after quatre-vingt / soixante: dix, onze..seize, dix-sept.., or a unit
+    const x = w[i];
+    if (x === 'dix'){ const u = UN[w[i + 1]]; if (u >= 7){ return [base + 10 + u, i + 1]; } return [base + 10, i]; }
+    if (x in TEEN) return [base + TEEN[x], i];
+    if (x in UN && UN[x] > 0) return [base + UN[x], i];
+    return [base, i - 1];
+  };
+  for (let i = 0; i < w.length; i++){
+    const x = w[i];
+    if (/^\d+$/.test(x)) out += x;
+    else if (x === 'quatre' && w[i + 1] === 'vingt'){ const [n, j] = ten(i + 2, 80); out += n; i = j; }
+    else if (x === 'soixante'){ const [n, j] = ten(i + 1, 60); out += n; i = j; }
+    else if (x in TENS){ const u = UN[w[i + 1]]; if (u > 0){ out += TENS[x] + u; i++; } else out += TENS[x]; }
+    else if (x === 'dix'){ const u = UN[w[i + 1]]; if (u >= 7){ out += 10 + u; i++; } else out += 10; }
+    else if (x in TEEN) out += TEEN[x];
+    else if (x in UN) out += UN[x];
+  }
+  return out;
+}
+const pcListening = () => jv.on && !ps.element.hidden && !q(ps, '.pcpad').hidden;
+let pcBase = '', pcSeg = -1;
+function pcVoice(txt, idx, fin){
+  if (/efface|recommence|corrige|annule/.test(txt)){ pcCode = ''; pcBase = ''; pcShow(); return true; }
+  const d = wordsToDigits(txt); if (!d) return false;
+  if (idx !== pcSeg){ pcBase = pcCode; pcSeg = idx; }
+  pcCode = (pcBase + d).slice(0, 4); pcShow(); if (fin) pcBase = pcCode;
+  if (pcCode.length === 4){ const c = pcCode; pcBase = ''; castConnect(c); }
+  return true;
 }
 function jvStart(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1436,6 +1471,7 @@ function jvStart(){
     for (let i = ev.resultIndex; i < ev.results.length; i++){
       const res = ev.results[i]; let txt = '';
       for (let j = 0; j < res.length; j++) txt += ' ' + res[j].transcript;
+      if (pcListening() && pcVoice(norm(res[0].transcript), i, res.isFinal)) continue;
       const m = norm(txt).match(WAKE), said = m ? txt.slice(m.index + m[0].length).replace(/^[\s,.!?:;-]+/, '').trim() : txt.trim();
       if (jv.st !== 'active'){ if (m) jvWake(said ? '« ' + said + ' »' : 'À votre service.'); else continue; }
       else if (said){ jv.text = '« ' + said + ' »'; jv.heard = performance.now(); }
@@ -1445,7 +1481,7 @@ function jvStart(){
     }
   };
   r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){ jvStop(); toast('Micro refusé : autorise-le dans Safari'); ccSync(); } };
-  r.onend = () => { if (jv.on && jv.rec === r) setTimeout(() => { try { r.start(); } catch {} }, 250); };
+  r.onend = () => { pcSeg = -1; if (jv.on && jv.rec === r) setTimeout(() => { try { r.start(); } catch {} }, 250); };
   try { r.start(); } catch {}
   return true;
 }
