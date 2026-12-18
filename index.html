@@ -53,7 +53,7 @@ button:disabled{opacity:.5}
 /* ---- floating windows ----
    Inside the tilted 3D windows iPhone Safari glitches with blur and masks (black boxes, flicker):
    so there glass is faked with gradients + inner rim only. Real blur stays on the flat HUD. */
-.panel::after,.panel button::after,.panel .btn::after,.panel input::after{display:none}
+.panel::after,.panel button::after,.panel .btn::after,.panel input::after,.panel .gl::after{display:none}
 .panel,.panel *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .panel{pointer-events:auto;touch-action:none;color:var(--ink);padding:16px;border-radius:38px;
   background:var(--sheen),rgba(34,40,60,.74);
@@ -94,25 +94,38 @@ button:disabled{opacity:.5}
 .hrs i{display:block;font-style:normal;font-size:22px}
 
 /* ---- Home View ---- */
-.homep,.ccp{background:var(--sheen),rgba(26,32,50,.94)}
-.homep{padding:22px}
-.home{display:grid;grid-template-columns:84px 1fr;gap:22px;align-items:start}
-.htabs{display:flex;flex-direction:column;gap:14px}
-.htabs button{width:76px;min-height:76px;padding:0;border-radius:50%}
+.ccp{background:var(--sheen),rgba(26,32,50,.94)}
+/* Home View: no window at all, round icons float straight in the room, staggered rows, page dots, glass tab bar */
+.homep{background:none!important;box-shadow:none!important;padding:0;border-radius:0}
+.homep::before{display:none}
+.panel{transition:box-shadow .2s,opacity .3s}
+.shellopen .panel:not(.homep):not(.ccp){opacity:.2}
+.home{display:flex;align-items:center;gap:38px}
+.home::after{content:"";flex:0 0 90px}
+.htabs{display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:46px;background:var(--sheen),rgba(30,36,56,.6);box-shadow:var(--rim),0 20px 50px rgba(0,0,0,.4)}
+.htabs button{width:66px;min-height:66px;padding:0;border-radius:50%}
 .ic svg,.htabs svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.appgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:18px 6px}
-.appt{flex-direction:column;min-height:0;padding:4px 0;border-radius:30px;background:none;box-shadow:none;gap:9px;font-size:15px;font-weight:600;overflow:visible}
+.hmain{display:flex;flex-direction:column;align-items:center;min-width:700px}
+.apage{display:flex;flex-direction:column;align-items:center}
+.arow{display:flex;justify-content:center;gap:34px;margin-bottom:26px}
+.appt{flex-direction:column;width:112px;min-height:0;padding:0;border-radius:30px;background:none;box-shadow:none;gap:10px;font-size:15px;font-weight:600;overflow:visible;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 .appt::before,.appt::after{display:none}
-.appt .ico{position:relative;isolation:isolate;overflow:hidden;width:88px;height:88px;border-radius:26px;display:grid;place-items:center;font-size:44px;line-height:1;
+.appt .ico{position:relative;isolation:isolate;overflow:hidden;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;font-size:50px;line-height:1;
   background:var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));text-shadow:none;
-  box-shadow:var(--rim),0 12px 26px rgba(0,0,0,.38);transition:box-shadow .2s}
-.appt .ico::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 18% -10%,rgba(255,255,255,.6),rgba(255,255,255,0) 55%);z-index:-1;pointer-events:none}
-.appt.hover,.appt.flash{background:none;box-shadow:none;transform:scale(1.1);color:#fff}
-.appt.hover .ico{box-shadow:var(--rim),0 0 0 3px rgba(255,255,255,.85),0 16px 34px rgba(0,0,0,.42),0 0 34px rgba(124,200,255,.7)}
-.envgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
-.envt{height:150px;border-radius:30px;align-items:flex-end;justify-content:flex-start;padding:0 20px 18px;font-size:19px;background:var(--bg);overflow:hidden}
+  box-shadow:var(--rim),0 14px 30px rgba(0,0,0,.4);transition:box-shadow .2s}
+.appt .ico::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 18% -10%,rgba(255,255,255,.62),rgba(255,255,255,0) 55%);z-index:-1;pointer-events:none}
+.appt.hover,.appt.flash{background:none;box-shadow:none;transform:scale(1.12);color:#fff}
+.appt.hover .ico{box-shadow:var(--rim),0 0 0 3px rgba(255,255,255,.9),0 18px 36px rgba(0,0,0,.45),0 0 36px rgba(124,200,255,.75)}
+.pdots{display:flex;gap:18px;margin-top:2px}
+.pdots button{width:18px;height:18px;min-height:18px;padding:0;border-radius:50%;background:rgba(255,255,255,.45);box-shadow:none;text-shadow:none}
+.pdots button::before,.pdots button::after{display:none}
+.pdots button.on{background:#fff}
+.pdots button.hover{transform:scale(1.6);background:#fff}
+.envgrid{display:grid;grid-template-columns:repeat(2,310px);gap:18px}
+.envt{height:160px;border-radius:34px;align-items:flex-end;justify-content:flex-start;padding:0 22px 20px;font-size:20px;background:var(--bg);overflow:hidden}
 .envt::before{z-index:0}
 .envt.hover,.envt.sel{background:var(--bg);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.envt.sel{box-shadow:var(--rim),0 0 0 3px #fff,0 10px 26px rgba(0,0,0,.3)}
 .envt.sel{box-shadow:var(--rim),0 0 0 3px #fff,0 10px 26px rgba(0,0,0,.3)}
 
 /* ---- Control Center ---- */
@@ -249,7 +262,7 @@ body.vr::after{content:"";position:fixed;top:0;bottom:0;left:calc(50% - 1px);wid
     </ul>
     <button id="go" class="tint">Démarrer</button>
     <button id="goVR">🥽 Mode casque</button>
-    <p style="font-size:14px;margin:14px 0 0">Mode casque : tourne le téléphone en paysage, lance, puis glisse-le dans le casque. Double-tape l'écran pour quitter.</p>
+    <p style="font-size:14px;margin:14px 0 0">Mode casque : tourne le téléphone en paysage, lance, puis glisse-le dans le casque. Appuie sur le bouton du casque pour ouvrir l'Accueil, maintiens-le 3 s pour quitter.</p>
     <div id="st"></div>
   </div>
 </div>
@@ -471,7 +484,7 @@ const cc = makePanel(`
   <div class="cgrid">
     <button class="ctile" data-act="vrToggle" data-t="vr"><i>🥽</i>Mode casque</button>
     <button class="ctile" data-act="lens" data-t="lens"><i>◎</i><span class="lensB">Caméra 0,5×</span></button>
-    <button class="ctile" data-act="gaze" data-t="gaze"><i>◉</i>Curseur de tête</button>
+    <button class="ctile" data-act="gaze" data-t="gaze"><i>◉</i>Clic au regard</button>
     <button class="ctile" data-act="skel" data-t="skel"><i>✋</i>Mains</button>
     <button class="ctile" data-act="recenter"><i>⌖</i>Recentrer</button>
     <button class="ctile" data-act="snap"><i>📸</i>Capture</button>
@@ -493,19 +506,26 @@ const APPS = [
   ['Ballons', '🎈', '#ff9f0a', 'game'], ['Objets 3D', '🧊', '#32ade6', 'obj'], ['Météo', '☀', '#ffb340', 'wxHere'],
   ['Instagram', '◎', '#c13584', 'ext', 'https://instagram.com'], ['X', '𝕏', '#1c1c1e', 'ext', 'https://x.com'], ['Bourse', '📈', '#30b050', 'stHere'],
   ['Netflix', 'N', '#e50914', 'ext', 'https://www.netflix.com'], ['Capture', '📸', '#ff7a1a', 'snap'], ['PS5', '🎮', '#2f5bd3', 'psHere'],
-  ['Réglages', '⚙', '#636366', 'cc'], ['Casque', '🥽', '#5e5ce6', 'vrToggle']
+  ['Réglages', '⚙', '#636366', 'cc'], ['Casque', '🥽', '#5e5ce6', 'vrToggle'], ['Horloge', '🕐', '#5b5b66', 'clockHere'], ['Aide', '✋', '#6e56cf', 'infoHere']
 ];
 const SVG_APPS = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>';
 const SVG_ENV = '<svg viewBox="0 0 24 24"><path d="M3 19 9.5 8l4 6 2.5-3.5L21 19z"/><circle cx="17" cy="6" r="1.8"/></svg>';
+const tile = ([n, ic, c, a, u]) => `<button class="appt" data-act="${a}" ${u ? `data-u="${u}"` : ''}><span class="ico" style="--c:${c}">${ic}</span>${n}</button>`;
+const PAGE_ROWS = [4, 5, 4], PER_PAGE = 13;
+const pages = []; for (let i = 0; i < APPS.length; i += PER_PAGE) pages.push(APPS.slice(i, i + PER_PAGE));
+const pageHtml = list => { let i = 0, out = ''; for (const n of PAGE_ROWS){ const r = list.slice(i, i + n); i += n; if (r.length) out += `<div class="arow">${r.map(tile).join('')}</div>`; } return out; };
 const home = makePanel(`<div class="home">
-  <div class="htabs"><button class="sel" data-act="hTab" data-t="apps" data-keep aria-label="Apps">${SVG_APPS}</button><button data-act="hTab" data-t="envs" data-keep aria-label="Environnements">${SVG_ENV}</button><button data-act="homeClose" data-keep aria-label="Fermer">✕</button></div>
-  <div><div class="appgrid">${APPS.map(([n, ic, c, a, u]) => `<button class="appt" data-act="${a}" ${u ? `data-u="${u}"` : ''}><span class="ico" style="--c:${c}">${ic}</span>${n}</button>`).join('')}</div>
-  <div class="envgrid" hidden>${ENVS.map(([id, n, bg]) => `<button class="envt${id === 'room' ? ' sel' : ''}" data-act="env" data-e="${id}" data-keep style="--bg:${bg}">${n}</button>`).join('')}</div></div>
-</div>`, 740, 'homep', 1500);
+  <div class="htabs"><button class="sel" data-act="hTab" data-t="apps" data-keep aria-label="Apps">${SVG_APPS}</button><button data-act="hTab" data-t="envs" data-keep aria-label="Environnements">${SVG_ENV}</button><button data-act="cc" aria-label="Réglages"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></span></button><button data-act="homeClose" data-keep aria-label="Fermer">✕</button></div>
+  <div class="hmain">
+    <div class="apages">${pages.map((l, i) => `<div class="apage" data-p="${i}"${i ? ' hidden' : ''}>${pageHtml(l)}</div>`).join('')}</div>
+    <div class="pdots">${pages.map((l, i) => `<button data-act="hPage" data-p="${i}" data-keep aria-label="Page ${i + 1}"${i ? '' : ' class="on"'}></button>`).join('')}</div>
+    <div class="envgrid" hidden>${ENVS.map(([id, n, bg]) => `<button class="envt${id === 'room' ? ' sel' : ''}" data-act="env" data-e="${id}" data-keep style="--bg:${bg}">${n}</button>`).join('')}</div>
+  </div>
+</div>`, 880, 'homep', 1700);
 home.element.hidden = true;
 function ccToggle(){ if (cc.element.hidden){ front(cc); vrInfo(); } else cc.element.hidden = true; }
 function homeToggle(){ if (home.element.hidden) front(home); else home.element.hidden = true; }
-function vrHelp(){ try { if (localStorage.skvrSeen) return; localStorage.skvrSeen = '1'; } catch {} front(cc); vrInfo(); cc._used = false; setTimeout(() => { if (!cc._used) cc.element.hidden = true; }, 20000); }
+function vrHelp(){ try { if (localStorage.skvrSeen2) return; localStorage.skvrSeen2 = '1'; } catch {} front(home); }
 
 /* with the wide lens everything looks smaller, so screens come closer to keep the same apparent size */
 function place(o, dir, dist){ o.position.copy(dir).normalize().multiplyScalar(dist * lensZ); o.lookAt(0, 0, 0); }
@@ -826,10 +846,12 @@ const acts = {
   vrS: e => { vrCfg.s = Math.max(.5, Math.min(1.8, Math.round((vrCfg.s + +e.dataset.v) * 100) / 100)); vrStyle(); vrInfo(); },
   vrAuto: () => { vrCfg.d = null; vrCfg.s = 1; vrStyle(); vrInfo(); },
   home: () => homeToggle(), cc: () => ccToggle(), ccClose: () => { cc.element.hidden = true; }, homeClose: () => { home.element.hidden = true; },
-  hTab: e => { const envs = e.dataset.t === 'envs'; q(home, '.appgrid').hidden = envs; q(home, '.envgrid').hidden = !envs; home.element.querySelectorAll('.htabs button').forEach(b => b.classList.toggle('sel', b === e)); },
+  hTab: e => { const envs = e.dataset.t === 'envs'; q(home, '.apages').hidden = envs; q(home, '.pdots').hidden = envs; q(home, '.envgrid').hidden = !envs; home.element.querySelectorAll('.htabs [data-t]').forEach(b => b.classList.toggle('sel', b === e)); },
+  hPage: e => { const p = +e.dataset.p; home.element.querySelectorAll('.apage').forEach(g => { g.hidden = +g.dataset.p !== p; }); home.element.querySelectorAll('.pdots button').forEach(b => b.classList.toggle('on', b === e)); },
+  clockHere: () => front(clock), infoHere: () => front(info),
   env: e => setWorld(e.dataset.e),
   dimD: e => setDim(dim - +e.dataset.v),
-  gaze: () => { gazeOn = !gazeOn; try { localStorage.setItem('skvGaze', gazeOn ? '1' : ''); } catch {} ccSync(); toast(gazeOn ? 'Curseur de tête : regarde un bouton 1 s pour cliquer' : 'Curseur de tête désactivé'); },
+  gaze: () => { gazeOn = !gazeOn; try { localStorage.setItem('skvGaze', gazeOn ? '1' : ''); } catch {} ccSync(); toast(gazeOn ? 'Clic au regard : fixe un bouton 1 s' : 'Clic au regard désactivé'); },
   winClose: e => { const o = e.closest('.panel')._obj; o.element.hidden = true; if (o === vid) ytCmd('pauseVideo'); if (o === sp && spCtl && !spPaused) spCtl.pause(); if (flatO === o) flatOff(); },
   kMic: () => { const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return toast('Dictée indisponible sur ce navigateur');
     const r = new R(); r.lang = 'fr-FR'; r.onresult = ev => { kText += ev.results[0][0].transcript; kShow(); }; r.onerror = () => toast('Dictée impossible'); try { r.start(); toast('Je t\'écoute…'); } catch {} },
@@ -898,7 +920,7 @@ function run(b){
   const f = acts[b.dataset.act]; f && f(b);
   if (inHome) home.element.hidden = true;
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) run(b); });
+document.addEventListener('click', e => { if (vr && e.isTrusted) return; const b = e.target.closest('[data-act]'); if (b) run(b); });   // in the headset a tap is the headset button, not a finger
 
 /* ---------- grabbing screens and objects ---------- */
 function inQuad(x, y, qd){
@@ -942,8 +964,9 @@ function twoHandScale(span){
 }
 /* finger fallback on screens and objects */
 let touchDrag = false;
-document.addEventListener('dblclick', e => { if (e.target.closest('[data-act],input,iframe')) return; const p = e.target.closest('.panel'); if (p) focusToggle(p._obj); });
+document.addEventListener('dblclick', e => { if (vr) return; if (e.target.closest('[data-act],input,iframe')) return; const p = e.target.closest('.panel'); if (p) focusToggle(p._obj); });
 document.addEventListener('pointerdown', e => {
+  if (vr) return;
   if (e.target.closest('[data-act],input,iframe,#menu,.tbar')) return;
   const p = e.target.closest('.panel');
   if (p) startDrag('panel', p._obj, e.clientX, e.clientY);
@@ -992,16 +1015,19 @@ function pick(x, y){
 function setHover(el){ if (el === hoverEl) return; hoverEl && hoverEl.classList.remove('hover'); hoverEl = el; el && el.classList.add('hover'); }
 /* head cursor: look at a button for one second to click it (Vision Pro "look and tap" without hands) */
 let gazeOn = false, gazeEl = null, gazeT = 0, gazeDone = null;
-try { gazeOn = vr || localStorage.getItem('skvGaze') === '1'; } catch {}
+try { gazeOn = localStorage.getItem('skvGaze') === '1'; } catch {}
+function gazeWanted(){ return gazeOn || (vr && (!home.element.hidden || !cc.element.hidden)); }
 function gazeStep(dt){
   const cx = W / 2, cy = H / 2, el = pick(cx, cy);
   setHover(el);
-  if (el && el !== gazeDone){
-    if (el === gazeEl) gazeT += dt; else { gazeEl = el; gazeT = 0; }
-    if (gazeT > 1){ run(el); gazeDone = el; gazeT = 0; }
-  } else { gazeT = 0; if (!el){ gazeDone = null; gazeEl = null; } }
-  hx.lineWidth = 3; hx.strokeStyle = el ? '#fff' : 'rgba(255,255,255,.65)'; hx.beginPath(); hx.arc(cx, cy, 9, 0, 7); hx.stroke();
-  hx.fillStyle = 'rgba(255,255,255,.85)'; hx.beginPath(); hx.arc(cx, cy, 2.5, 0, 7); hx.fill();
+  if (gazeOn){
+    if (el && el !== gazeDone){
+      if (el === gazeEl) gazeT += dt; else { gazeEl = el; gazeT = 0; }
+      if (gazeT > 1){ run(el); gazeDone = el; gazeT = 0; }
+    } else { gazeT = 0; if (!el){ gazeDone = null; gazeEl = null; } }
+  }
+  hx.lineWidth = 3; hx.strokeStyle = el ? '#fff' : 'rgba(255,255,255,.7)'; hx.beginPath(); hx.arc(cx, cy, 9, 0, 7); hx.stroke();
+  hx.fillStyle = 'rgba(255,255,255,.9)'; hx.beginPath(); hx.arc(cx, cy, 2.5, 0, 7); hx.fill();
   if (gazeT > .05){ hx.beginPath(); hx.arc(cx, cy, 19, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, gazeT)); hx.strokeStyle = '#7cc8ff'; hx.lineWidth = 5; hx.stroke(); }
 }
 let lastPinch = {o: null, t: 0}, playTimer = 0;
@@ -1061,7 +1087,7 @@ function handle(dt){
   hands.sort((a, b) => (b.side === handCfg.pointer) - (a.side === handCfg.pointer));
   sides = hands.map(h => h.side).sort().join('+');
   if (!hands.length){
-    if (pinching) pinchEnd(); cur.on = false; palmT = 0; palmLock = false; dwellT = 0; setHover(null); sides = '';
+    if (pinching) pinchEnd(); cur.on = false; palmT = 0; palmLock = false; dwellT = 0; if (!gazeWanted()) setHover(null); sides = '';
     for (const o of panels) o.element.classList.remove('aim');
     return [];
   }
@@ -1238,7 +1264,8 @@ function loop(now){
   const dt = Math.min(.1, (now - prev) / 1000); prev = now;
   updCam(); track(now);
   const tips = handle(dt);
-  if (gazeOn && !cur.on) gazeStep(dt);
+  css.domElement.classList.toggle('shellopen', !home.element.hidden || !cc.element.hidden);
+  if (gazeWanted() && !cur.on) gazeStep(dt);
   if (touchTip) tips.push(touchTip);
   updGame(dt, tips); animObjects(dt, now / 1000);
   if (world !== 'room') drawEnv(now / 1000);
@@ -1254,7 +1281,7 @@ function loop(now){
 }
 /* finger touches also pop balloons */
 let touchTip = null;
-addEventListener('pointerdown', e => { if (mode === 'game') touchTip = [e.clientX, e.clientY]; });
+addEventListener('pointerdown', e => { if (mode === 'game' && !vr) touchTip = [e.clientX, e.clientY]; });
 addEventListener('pointermove', e => { if (touchTip) touchTip = [e.clientX, e.clientY]; });
 addEventListener('pointerup', () => { touchTip = null; });
 
@@ -1335,7 +1362,7 @@ function vrMirror(now){
 }
 function setVR(on){
   vr = on; try { localStorage.skvr = on ? '1' : '0'; } catch {}
-  document.body.classList.toggle('vr', on); if (on) gazeOn = true;
+  document.body.classList.toggle('vr', on);
   const b = $('#bVR'); if (b) b.textContent = 'Mode casque : ' + (on ? 'On' : 'Off');
   vrStyle(); resize(); ccSync();
   if (on){
@@ -1348,8 +1375,20 @@ function setVR(on){
     try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch {}
   }
 }
-let lastTap = 0;
-addEventListener('touchend', () => { if (!vr) return; const n = Date.now(); if (n - lastTap < 350) setVR(false); lastTap = n; });
+/* headset button = a tap on the screen. Closed: opens Home. Home open: clicks what the centre dot is on, empty space closes it. Hold 3 s: leave VR. */
+let holdTimer = 0, holdFired = false;
+addEventListener('touchstart', () => {
+  if (!vr || !started) return;
+  holdFired = false; clearTimeout(holdTimer); holdTimer = setTimeout(() => { holdFired = true; setVR(false); }, 3000);
+}, {passive: true});
+addEventListener('touchend', () => { if (!vr || !started) return; clearTimeout(holdTimer); if (!holdFired) vrTap(); }, {passive: true});
+addEventListener('touchcancel', () => clearTimeout(holdTimer));
+function vrTap(){
+  if (mode !== 'ui'){ setMode('ui'); front(home); return; }
+  if (home.element.hidden && cc.element.hidden){ front(home); return; }
+  const el = pick(W / 2, H / 2);
+  if (el){ run(el); gazeDone = el; gazeT = 0; } else { home.element.hidden = true; cc.element.hidden = true; }
+}
 document.body.classList.toggle('vr', vr); vrStyle(); { const b = $('#bVR'); if (b) b.textContent = 'Mode casque : ' + (vr ? 'On' : 'Off'); }
 $('#goVR').addEventListener('click', () => { setVR(true); $('#go').click(); });
 
