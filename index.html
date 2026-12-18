@@ -69,6 +69,8 @@ button:disabled{opacity:.5}
 .pcc{font-size:48px;letter-spacing:.3em;color:#5ee0ff;line-height:1;padding-left:.3em}
 .pcg{display:grid;grid-template-columns:repeat(3,96px);gap:8px}
 .pcg button{min-height:54px;font-size:24px;padding:0}
+.jvlbl{position:absolute;white-space:nowrap;text-align:center;color:#eaf6ff;font:700 34px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.32em;text-shadow:0 0 16px rgba(90,170,255,.95);pointer-events:none}
+.jvlbl span{display:block;font:500 26px -apple-system,system-ui,sans-serif;letter-spacing:0;margin-top:10px;opacity:.92}
 .pcmic{min-height:44px;font-size:16px;padding:0 20px}
 .pcs{color:var(--ink2);font-size:14px;max-width:420px;text-align:center}
 /* window bar under each window: close · grab bar · size */
@@ -1510,50 +1512,71 @@ function spaced(txt, x, y, sp){
   const w = [...txt].map(c => fx.measureText(c).width + sp), tot = w.reduce((a, b) => a + b, 0) - sp; let px = x - tot / 2;
   [...txt].forEach((c, i) => { fx.fillText(c, px + w[i] / 2 - sp / 2 + (i ? 0 : 0), y); px += w[i]; });
 }
+/* ---- Jarvis hologram, now a real 3D object: a glass orb with tilted colour rings, pinned in the room where you woke it ---- */
+const JV3 = {g: new THREE.Group(), rings: [], mats: [], inScene: false, rim: null, halo: null, orbU: {uA: {value: 0}}, lbl: null, lblText: '', R: 100};
+(function jv3Build(){
+  const R = JV3.R, g = JV3.g, fade = (m, base) => { m.transparent = true; JV3.mats.push([m, base]); return m; };
+  // glass orb: soft 3D shading lit from the viewer's side, bright glint, pale rim
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), new THREE.ShaderMaterial({
+    uniforms: JV3.orbU, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 vN; uniform float uA;
+      void main(){
+        vec3 n = normalize(vN); float f = pow(1.0 - max(n.z, 0.0), 2.4), t = clamp(0.5 - n.y * 0.5 + n.x * 0.12, 0.0, 1.0);
+        vec3 col = mix(vec3(0.10, 0.36, 0.96), vec3(0.50, 0.82, 1.0), t);
+        col += vec3(0.55, 0.85, 1.0) * pow(max(n.z, 0.0), 6.0) * 0.18;
+        vec3 L = normalize(vec3(-0.45, 0.6, 0.65)); float sp = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 36.0);
+        col = mix(col, vec3(0.92, 0.98, 1.0), f * 0.5) + sp * 0.85;
+        gl_FragColor = vec4(col, uA * (0.93 + f * 0.07));
+      }`}));
+  g.add(orb);
+  // white outline that always faces the viewer
+  const rim = new THREE.Mesh(new THREE.RingGeometry(R * 0.995, R * 1.03, 96), fade(new THREE.MeshBasicMaterial({color: 0xffffff, side: THREE.DoubleSide, depthTest: false}), .95));
+  g.add(rim); JV3.rim = rim;
+  // soft blue halo
+  const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hx2 = hc.getContext('2d'), hg = hx2.createRadialGradient(64, 64, 0, 64, 64, 64);
+  hg.addColorStop(0, 'rgba(120,200,255,.75)'); hg.addColorStop(.35, 'rgba(70,150,255,.28)'); hg.addColorStop(1, 'rgba(60,120,255,0)'); hx2.fillStyle = hg; hx2.fillRect(0, 0, 128, 128);
+  const halo = new THREE.Sprite(fade(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(hc), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false}), .8));
+  halo.scale.setScalar(R * 5.2); g.add(halo); JV3.halo = halo;
+  // gradient rings (green→blue, purple→orange, gold→green) at different tilts, plus a dashed one
+  const C = h => new THREE.Color(h);
+  const ring = (rad, arc, tube, c1, c2, rot, spin) => {
+    const geo = new THREE.TorusGeometry(rad, tube, 8, 180, arc), pos = geo.attributes.position, col = new Float32Array(pos.count * 3), a = C(c1), b = C(c2), tmp = new THREE.Color();
+    for (let i = 0; i < pos.count; i++){ let an = Math.atan2(pos.getY(i), pos.getX(i)); if (an < 0) an += 6.2832; tmp.copy(a).lerp(b, Math.min(1, an / arc)); col.set([tmp.r, tmp.g, tmp.b], i * 3); }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const m = new THREE.Mesh(geo, fade(new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide}), .95)), h = new THREE.Group();
+    h.add(m); h.rotation.set(...rot); h.userData = {m, spin}; g.add(h); JV3.rings.push(h);
+  };
+  ring(R * 2.25, 5.0, 2.3, 0x4fe0a6, 0x2f6bff, [1.15, 0.2, 0], .5);
+  ring(R * 1.8, 4.2, 2.3, 0xa24dff, 0xff8a5c, [0.35, 0.7, 0], -.7);
+  ring(R * 2.75, 2.3, 2.3, 0xf2c14e, 0x59d99a, [-0.55, -0.9, 0], .35);
+  const dash = new THREE.Group(); const dm = fade(new THREE.MeshBasicMaterial({color: 0x44d6a8}), .9);
+  for (let i = 0; i < 40; i++){ const sg = new THREE.Mesh(new THREE.TorusGeometry(R * 1.38, 1.8, 6, 8, 0.09), dm); sg.rotation.z = i / 40 * 6.2832; dash.add(sg); }
+  dash.rotation.set(1.45, 0.1, 0); dash.userData = {spin: .25}; g.add(dash); JV3.rings.push(dash);
+  // label pinned under the orb
+  const el = document.createElement('div'); el.className = 'jvlbl'; el.hidden = true; el.innerHTML = '<b>J.A.R.V.I.S</b><span></span>';
+  const lo = new CSS3DObject(el); scene.add(lo); JV3.lbl = lo;
+})();
 function drawJarvis(dt, t){
-  const on = jv.on && jv.st === 'active';
+  const on = jv.on && jv.st === 'active', g = JV3.g, R = JV3.R, lbl = JV3.lbl;
   jv.k += ((on ? 1 : 0) - jv.k) * Math.min(1, dt * (on ? 4 : 5));
   if (on && performance.now() - jv.heard > (jv.reply ? 4500 : 8000)) jvSleep();
-  const k = jv.k; if (k < .01) return;
-  const cx = W / 2, cy = H / 2 - H * .03, R = Math.min(W, H) * .3 * (.55 + .45 * easeBack(Math.min(1, k))),
-    a = Math.min(1, k * 1.4) * (.94 + .06 * Math.sin(t * 47) - (Math.random() < .02 ? .3 : 0)), C = al => `rgba(94,224,255,${(al * a).toFixed(3)})`;
-  fx.save(); fx.translate(cx, cy); fx.globalCompositeOperation = 'lighter'; fx.lineCap = 'round';
-  let g = fx.createRadialGradient(0, 0, 0, 0, 0, R * 1.7); g.addColorStop(0, C(.3)); g.addColorStop(.55, C(.1)); g.addColorStop(1, C(0));
-  fx.fillStyle = g; fx.beginPath(); fx.arc(0, 0, R * 1.7, 0, 6.283); fx.fill();
-  fx.strokeStyle = C(.9); fx.lineWidth = 2; fx.beginPath(); fx.arc(0, 0, R, 0, 6.283); fx.stroke();
-  fx.save(); fx.rotate(t * .15);
-  for (let i = 0; i < 72; i++){ const an = i / 72 * 6.283, l = i % 6 ? R * .035 : R * .08; fx.strokeStyle = C(i % 6 ? .55 : .95); fx.lineWidth = i % 6 ? 1.4 : 2.5;
-    fx.beginPath(); fx.moveTo(Math.cos(an) * R, Math.sin(an) * R); fx.lineTo(Math.cos(an) * (R - l), Math.sin(an) * (R - l)); fx.stroke(); }
-  fx.restore();
-  fx.save(); fx.rotate(-t * .4); fx.setLineDash([R * .09, R * .05]); fx.strokeStyle = C(.7); fx.lineWidth = 3; fx.beginPath(); fx.arc(0, 0, R * .86, 0, 6.283); fx.stroke(); fx.restore();
-  [[.74, 1, 1.9, 5, .85], [.66, -1.4, 1.2, 4, .6], [.58, 2.2, 2.4, 3, .9]].forEach(([rr, sp, len, lw, al], i) => {
-    fx.save(); fx.rotate(t * sp + i * 2); fx.strokeStyle = C(al); fx.lineWidth = lw; fx.beginPath(); fx.arc(0, 0, R * rr, 0, len); fx.stroke(); fx.restore(); });
-  for (let h = 0; h < 2; h++){ fx.save(); fx.rotate((h ? -1 : 1) * t * .5); fx.strokeStyle = C(.5); fx.lineWidth = 1.6; fx.beginPath();
-    for (let i = 0; i <= 6; i++){ const an = i / 6 * 6.283, rr = R * (h ? .44 : .5); i ? fx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr) : fx.moveTo(Math.cos(an) * rr, Math.sin(an) * rr); }
-    fx.stroke(); fx.restore(); }
-  const amp = .45 + .55 * Math.abs(Math.sin(t * 3.1) * Math.sin(t * 1.7));
-  fx.strokeStyle = C(.85); fx.lineWidth = 2;
-  for (let i = 0; i < 64; i++){ const an = i / 64 * 6.283, n = (Math.sin(i * 1.7 + t * 6) + Math.sin(i * .6 - t * 4.3) + 2) / 4, l = R * (.05 + .17 * n * amp);
-    fx.beginPath(); fx.moveTo(Math.cos(an) * R * .3, Math.sin(an) * R * .3); fx.lineTo(Math.cos(an) * (R * .3 + l), Math.sin(an) * (R * .3 + l)); fx.stroke(); }
-  const pulse = 1 + .08 * Math.sin(t * 5);
-  g = fx.createRadialGradient(0, 0, 0, 0, 0, R * .26 * pulse); g.addColorStop(0, `rgba(255,255,255,${a.toFixed(3)})`); g.addColorStop(.35, C(.9)); g.addColorStop(1, C(0));
-  fx.fillStyle = g; fx.beginPath(); fx.arc(0, 0, R * .26 * pulse, 0, 6.283); fx.fill();
-  for (let i = 0; i < 3; i++){ const ph = (t * .5 + i / 3) % 1; fx.strokeStyle = C((1 - ph) * .5); fx.lineWidth = 2; fx.beginPath(); fx.arc(0, 0, R * (.25 + ph * .75), 0, 6.283); fx.stroke(); }
-  for (const p of jv.parts){ p.a += p.s * dt; const rr = R * (p.r + .04 * Math.sin(t * 2 + p.z * 9)); fx.fillStyle = C(.4 + .5 * Math.abs(Math.sin(t * 3 + p.z * 20)));
-    fx.beginPath(); fx.arc(Math.cos(p.a) * rr, Math.sin(p.a) * rr, 1.4 + p.z * 1.6, 0, 6.283); fx.fill(); }
-  fx.save(); fx.beginPath(); fx.arc(0, 0, R * 1.02, 0, 6.283); fx.clip();
-  fx.fillStyle = C(.07); for (let y = -R; y < R; y += 4) fx.fillRect(-R, y, R * 2, 1.2);
-  const sy = (((t * .55) % 1) * 2 - 1) * R; g = fx.createLinearGradient(0, sy - R * .18, 0, sy + R * .02); g.addColorStop(0, C(0)); g.addColorStop(1, C(.35));
-  fx.fillStyle = g; fx.fillRect(-R, sy - R * .18, R * 2, R * .2);
-  fx.restore();
-  fx.globalCompositeOperation = 'source-over'; fx.textAlign = 'center'; fx.textBaseline = 'middle';
-  fx.shadowColor = 'rgba(94,224,255,.9)'; fx.shadowBlur = 5;
-  fx.font = `700 ${Math.max(12, R * .13)}px ui-monospace,SFMono-Regular,Menlo,monospace`; fx.fillStyle = `rgba(200,248,255,${a.toFixed(3)})`;
-  spaced('J.A.R.V.I.S', 0, R * 1.2, R * .05);
-  fx.font = `500 ${Math.max(11, R * .1)}px -apple-system,system-ui,sans-serif`; fx.fillStyle = `rgba(150,235,255,${(a * .95).toFixed(3)})`;
-  const line = jv.reply || jv.text, sub = line.length > 40 ? line.slice(0, 39) + '…' : line;
-  fx.fillText(sub, 0, R * 1.2 + Math.max(18, R * .2));
-  fx.restore();
+  const k = jv.k;
+  if (k > .01 && !JV3.inScene){   // appear in front of you, then stay put in the room
+    const dist = 1000 * lensZ; g.position.copy(fwd()).multiplyScalar(dist);
+    lbl.position.copy(g.position).add(new THREE.Vector3(0, -R * 2.9 * lensZ, 0)); lbl.lookAt(0, 0, 0); lbl.scale.setScalar(lensZ);
+    glScene.add(g); lbl.element.hidden = false; JV3.inScene = true;
+  }
+  if (k <= .01){ if (JV3.inScene){ glScene.remove(g); lbl.element.hidden = true; JV3.inScene = false; } return; }
+  const speak = performance.now() - jv.heard < 1500, pulse = 1 + .035 * Math.sin(t * 3) + (speak ? .03 * Math.sin(t * 15) : 0);
+  g.scale.setScalar(lensZ * (.15 + .85 * easeBack(Math.min(1, k))) * pulse);
+  JV3.orbU.uA.value = Math.min(1, k * 1.5);
+  for (const [m, base] of JV3.mats) m.opacity = base * Math.min(1, k * 1.5);
+  JV3.rim.lookAt(camera.position);
+  for (const h of JV3.rings){ const sp = h.userData.spin; if (h.userData.m) h.userData.m.rotation.z += dt * sp; else h.rotation.z += dt * sp; }
+  const txt = (jv.reply || jv.text || ''), sub = txt.length > 44 ? txt.slice(0, 43) + '…' : txt, s2 = lbl.element.lastChild;
+  if (JV3.lblText !== sub){ JV3.lblText = sub; s2.textContent = sub; }
+  lbl.element.style.opacity = Math.min(1, k * 1.5);
 }
 
 /* ---------- main loop ---------- */
