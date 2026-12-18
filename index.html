@@ -50,10 +50,13 @@ button.sel,.ctile.on{background:var(--sheen),rgba(255,255,255,.58);color:#08121f
 button:disabled{opacity:.5}
 #hud button,#hud .gl,#start button,#start .card{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 
-/* ---- floating windows ---- */
+/* ---- floating windows ----
+   Inside the tilted 3D windows iPhone Safari glitches with blur and masks (black boxes, flicker):
+   so there glass is faked with gradients + inner rim only. Real blur stays on the flat HUD. */
+.panel::after,.panel button::after,.panel .btn::after,.panel input::after{display:none}
+.panel,.panel *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .panel{pointer-events:auto;touch-action:none;color:var(--ink);padding:16px;border-radius:38px;
-  background:var(--sheen),rgba(34,40,60,.52);
-  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  background:var(--sheen),rgba(34,40,60,.74);
   box-shadow:var(--rim),0 40px 90px rgba(0,0,0,.45),0 6px 16px rgba(0,0,0,.3);
   transition:box-shadow .2s}
 .panel.aim{box-shadow:var(--rim),0 0 0 3px rgba(255,255,255,.42),0 40px 90px rgba(0,0,0,.45)}
@@ -91,6 +94,7 @@ button:disabled{opacity:.5}
 .hrs i{display:block;font-style:normal;font-size:22px}
 
 /* ---- Home View ---- */
+.homep,.ccp{background:var(--sheen),rgba(26,32,50,.94)}
 .homep{padding:22px}
 .home{display:grid;grid-template-columns:84px 1fr;gap:22px;align-items:start}
 .htabs{display:flex;flex-direction:column;gap:14px}
@@ -1106,7 +1110,7 @@ function handle(dt){
   if (PH){
     const psz = dist(PH[0], PH[9]) || 1;
     if (palmPos && dist(palmPos, PH[9]) < psz * .35) palmT += dt; else { palmT = 0; palmPos = PH[9]; }
-    if (!palmLock && palmT > .45){ palmLock = true; homeToggle(); }
+    if (!palmLock && palmT > .45){ palmLock = true; if (home.element.hidden) front(home); }
   } else { palmT = 0; palmPos = null; palmLock = false; }
 
   // ray + cursor
