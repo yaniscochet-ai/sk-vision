@@ -266,8 +266,8 @@ const LONG_FOV = 66;   // field of view (degrees) along the long side of the 1x 
 let lensZ = 1, lensPref = .5, started = false;
 try { if (localStorage.getItem('skvLens') === '1') lensPref = 1; } catch {}
 /* headset: d = px each eye image is pushed toward the nose (null = auto from a 63 mm eye distance) */
-let vr = false, vrCfg = {d: null, s: .9, v: 2};
-try { const sv = JSON.parse(localStorage.skvrCfg || '{}'); if (sv.v === 2) Object.assign(vrCfg, sv); } catch {}
+let vr = false, vrCfg = {d: null, s: 1, v: 3};
+try { const sv = JSON.parse(localStorage.skvrCfg || '{}'); if (sv.v === 3) Object.assign(vrCfg, sv); } catch {}
 try { vr = /[?&]vr=1/.test(location.search) || localStorage.skvr === '1'; } catch {}
 let W = innerWidth / (vr ? 2 : 1), H = innerHeight;
 const DPR = Math.min(devicePixelRatio || 1, 2);
@@ -482,7 +482,7 @@ const cc = makePanel(`
   <div class="csec">Luminosité de la pièce</div>
   <div class="crow"><button class="rb" data-act="dimD" data-v="-.1">−</button><div class="dimbar"><i class="dimI"></i></div><button class="rb" data-act="dimD" data-v=".1">+</button></div>
   <div class="csec">Casque</div>
-  <div class="crow"><button data-act="vrD" data-v="3">Écart −</button><button data-act="vrD" data-v="-3">Écart +</button><button data-act="vrS" data-v="-.05">Taille −</button><button data-act="vrS" data-v=".05">Taille +</button><button data-act="vrAuto">Auto</button></div>
+  <div class="crow"><button data-act="vrD" data-v="3">Écart −</button><button data-act="vrD" data-v="-3">Écart +</button><button data-act="vrS" data-v="-.1">Taille −</button><button data-act="vrS" data-v=".1">Taille +</button><button data-act="vrAuto">Auto</button></div>
   <div class="crow" style="margin-top:16px"><button data-act="ccClose" class="tint" style="flex:1">Fermer</button></div>`, 640, 'ccp', 1500);
 cc.element.hidden = true;
 const ENVS = [['room', 'Passthrough', 'linear-gradient(135deg,#7d8ba3,#2a3342)'], ['space', 'Espace', 'radial-gradient(circle at 30% 30%,#4a3aa8,#03050b 72%)'],
@@ -823,8 +823,8 @@ const acts = {
   menu: () => toggleMenu(), close: () => toggleMenu(false),
   vrToggle: () => { toggleMenu(false); setVR(!vr); },
   vrD: e => { vrCfg.d = Math.max(0, Math.min(innerWidth / 4, vrGetD() + +e.dataset.v)); vrStyle(); vrInfo(); },
-  vrS: e => { vrCfg.s = Math.max(.5, Math.min(1.2, Math.round((vrCfg.s + +e.dataset.v) * 100) / 100)); vrStyle(); vrInfo(); },
-  vrAuto: () => { vrCfg.d = null; vrCfg.s = .9; vrStyle(); vrInfo(); },
+  vrS: e => { vrCfg.s = Math.max(.5, Math.min(1.8, Math.round((vrCfg.s + +e.dataset.v) * 100) / 100)); vrStyle(); vrInfo(); },
+  vrAuto: () => { vrCfg.d = null; vrCfg.s = 1; vrStyle(); vrInfo(); },
   home: () => homeToggle(), cc: () => ccToggle(), ccClose: () => { cc.element.hidden = true; }, homeClose: () => { home.element.hidden = true; },
   hTab: e => { const envs = e.dataset.t === 'envs'; q(home, '.appgrid').hidden = envs; q(home, '.envgrid').hidden = !envs; home.element.querySelectorAll('.htabs button').forEach(b => b.classList.toggle('sel', b === e)); },
   env: e => setWorld(e.dataset.e),
