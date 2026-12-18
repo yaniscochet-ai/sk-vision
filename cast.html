@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -17,7 +17,10 @@ ol{margin:0;padding-left:22px;color:#cdd5ea}ol li{margin:4px 0}
 button{font:700 19px inherit;min-height:58px;padding:0 26px;border-radius:999px;border:0;background:var(--acc);color:#001018;cursor:pointer}
 button.ghost{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid rgba(255,255,255,.2)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-video{width:100%;aspect-ratio:16/9;background:#000;border-radius:18px;border:1px solid rgba(255,255,255,.15)}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;border:1px solid rgba(255,255,255,.15)}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.cast{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:16px;display:grid;gap:10px}
+.cast .code b{font-size:56px}.cast h2{margin:0;font-size:17px;color:#aab4cc;font-weight:600}
 #st{font-weight:600;color:#9fe9ff}
 .note{color:#8f9ab3;font-size:15px}
 </style>
@@ -25,37 +28,21 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:18px;border:1px
 <body>
 <div class="card">
   <h1>SK Vision <span>Cast</span></h1>
-  <div class="code"><b id="code">····</b><small>On your iPhone in SK Vision: Menu → PC/MAC cast → type this code → Connect.</small></div>
   <ol>
-    <li>Open on this computer whatever you want to show (any window, your desktop, or an app like PS Remote Play).</li>
-    <li>Click <b>Start casting</b> below and pick the <b>window or screen</b> to share. In Chrome, choose <b>Entire screen</b> and switch on <b>system audio</b> if you want the sound on your phone.</li>
-    <li>Keep this tab open.</li>
+    <li>Clique sur <b>Ajouter un écran</b>, puis choisis la <b>fenêtre</b> (ou l'écran entier) à envoyer. Dans Chrome, coche le partage du son si tu veux l'entendre.</li>
+    <li>Un <b>code à 4 chiffres</b> apparaît. Sur l'iPhone, ouvre PC/MAC et tape ce code (ou dis-le à voix haute).</li>
+    <li>Pour plusieurs écrans, clique encore sur <b>Ajouter un écran</b> : chaque partage a son propre code, à saisir dans un des écrans de l'iPhone (Écran 1, 2 ou 3).</li>
   </ol>
-  <div class="row"><button id="go">Start casting</button><button id="stop" class="ghost" hidden>Stop</button><span id="st">Getting a code…</span></div>
-  <video id="pv" autoplay muted playsinline></video>
-  <p class="note">Video goes straight from this Mac to your phone over your Wi-Fi. A free PeerJS server only helps the two devices find each other. If the phone can't connect, make sure both are on the same Wi-Fi.</p>
+  <div class="row"><button id="add">Ajouter un écran</button><span id="st">Prêt</span></div>
+  <div class="cards" id="cards"></div>
+  <p class="note">Garde cet onglet ouvert. La vidéo passe directement de cet ordinateur à ton téléphone par le Wi-Fi (les deux appareils doivent être sur le même réseau). Un service gratuit (PeerJS) aide seulement à les mettre en relation.</p>
 </div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
-const st = t => $('#st').textContent = t;
-let stream = null, peer = null;
-/* ?ph=host:port only for local testing; normally the free PeerJS cloud is used */
 const PH = (() => { const h = new URLSearchParams(location.search).get('ph'); if (!h) return {}; const [host, port] = h.split(':'); return {host, port: +port, path: '/', secure: false}; })();
-const waiting = [], calls = [];
-function makePeer(){
-  const code = String(Math.floor(1000 + Math.random() * 9000));
-  peer = new Peer('skvision-cast-' + code, {...PH, config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}]}});
-  peer.on('open', () => { $('#code').textContent = code; st(stream ? 'Casting. Waiting for phone…' : 'Ready. Click Start casting'); });
-  peer.on('error', e => { if (e.type === 'unavailable-id'){ peer.destroy(); makePeer(); } else st('Connection problem: ' + e.type); });
-  peer.on('connection', conn => {
-    conn.on('data', d => {
-      if (!d || !d.hello) return;
-      if (stream) callPhone(d.hello); else { waiting.push(d.hello); st('Phone connected. Click Start casting'); }
-    });
-  });
-}
+const casts = []; let nCast = 0;
 /* low lag: prefer H.264 (hardware decode on iPhone), cap bitrate, keep frame rate over sharpness */
 function preferH264(sdp){
   const lines = sdp.split('\r\n'), mi = lines.findIndex(l => l.startsWith('m=video'));
@@ -75,29 +62,40 @@ function tune(c){
     snd.setParameters(p).catch(() => {});
   }
 }
-function callPhone(id){
-  const c = peer.call(id, stream, {sdpTransform: preferH264}); calls.push(c);
-  setTimeout(() => tune(c), 1500); setTimeout(() => tune(c), 5000);
-  st('Casting to your phone 🎮');
-  c.on('close', () => st('Phone disconnected. It can reconnect with the same code'));
+function newPeer(){   // resolves with {peer, code} once the 4-digit id is free
+  return new Promise((ok, no) => {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    const peer = new Peer('skvision-cast-' + code, {...PH, config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}]}});
+    peer.on('open', () => ok({peer, code}));
+    peer.on('error', e => { if (e.type === 'unavailable-id'){ peer.destroy(); newPeer().then(ok, no); } else no(e); });
+  });
 }
-$('#go').onclick = async () => {
+function addCard(code, stream, peer){
+  const el = document.createElement('div'); el.className = 'cast';
+  el.innerHTML = '<h2>Partage ' + (++nCast) + '</h2><div class="code"><b>' + code + '</b><small class="s">En attente du téléphone…</small></div><video autoplay muted playsinline></video><div class="row"><button class="ghost stop">Arrêter cet écran</button></div>';
+  el.querySelector('video').srcObject = stream; $('#cards').appendChild(el);
+  const calls = [], c = {peer, stream, el, calls}; casts.push(c);
+  const s = el.querySelector('.s');
+  peer.on('connection', conn => conn.on('data', d => {
+    if (!d || !d.hello) return;
+    const call = peer.call(d.hello, stream, {sdpTransform: preferH264}); calls.push(call);
+    setTimeout(() => tune(call), 1500); setTimeout(() => tune(call), 5000);
+    s.textContent = 'Envoi vers ton téléphone'; call.on('close', () => s.textContent = 'Téléphone déconnecté : retape le code pour reconnecter');
+  }));
+  const stop = () => { calls.forEach(x => x.close()); stream.getTracks().forEach(t => t.stop()); peer.destroy(); el.remove(); const i = casts.indexOf(c); if (i >= 0) casts.splice(i, 1); };
+  el.querySelector('.stop').onclick = stop; stream.getVideoTracks()[0].addEventListener('ended', stop);
+}
+$('#add').onclick = async () => {
+  const st = t => $('#st').textContent = t;
+  let stream;
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({video: {frameRate: {ideal: 60, max: 60}, width: {ideal: 1280}, height: {ideal: 720}}, audio: true});
-    const vt = stream.getVideoTracks()[0]; try { vt.contentHint = 'motion'; } catch {}
-  } catch { return st('Screen sharing was cancelled or blocked'); }
-  $('#pv').srcObject = stream; $('#go').hidden = true; $('#stop').hidden = false;
-  st(stream.getAudioTracks().length ? 'Casting with sound. Waiting for phone…' : 'Casting (no sound captured). Waiting for phone…');
-  stream.getVideoTracks()[0].addEventListener('ended', stop);
-  while (waiting.length) callPhone(waiting.shift());
+    try { stream.getVideoTracks()[0].contentHint = 'motion'; } catch {}
+  } catch { return st('Partage annulé ou bloqué'); }
+  st('Création du code…');
+  try { const {peer, code} = await newPeer(); addCard(code, stream, peer); st(casts.length + ' écran(s) partagé(s)'); }
+  catch (e) { stream.getTracks().forEach(t => t.stop()); st('Problème de connexion : ' + (e.type || e)); }
 };
-function stop(){
-  calls.forEach(c => c.close()); calls.length = 0;
-  if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
-  $('#pv').srcObject = null; $('#go').hidden = false; $('#stop').hidden = true; st('Stopped. Click Start casting to go again');
-}
-$('#stop').onclick = stop;
-makePeer();
 }
 </script>
 </body>

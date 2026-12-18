@@ -80,7 +80,13 @@ button:disabled{opacity:.5}
 .wch .gb{width:240px;height:14px;border-radius:14px;background:rgba(255,255,255,.62);box-shadow:var(--rim),0 4px 14px rgba(0,0,0,.3);transition:background .2s,transform .2s}
 .held .gb{background:var(--acc);transform:scaleX(1.12)}
 .wch .sz{display:flex;gap:8px;justify-self:end}
-.wch .sz button{width:56px;min-height:56px;padding:0;font-size:26px}
+.wch .sz button{width:68px;min-height:68px;padding:0;font-size:30px}
+.wch .cl{width:68px;min-height:68px}
+.rzc{position:absolute;right:-30px;bottom:-30px;width:110px;height:110px;z-index:4;touch-action:none}
+.rzc svg{width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round}
+.rzc .a{stroke:rgba(0,0,0,.3);stroke-width:11}.rzc .b{stroke:rgba(255,255,255,.78);stroke-width:7;transition:stroke .2s}
+.rzc.hover .b,.held .rzc .b,.rzc:active .b{stroke:var(--acc)}
+.rzc.hover svg{transform:scale(1.15);transform-origin:20% 20%}
 .bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px;padding:10px;border-radius:36px;background:rgba(255,255,255,.09);box-shadow:var(--rim)}
 .wbar,.wlinks{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .wbar{margin-bottom:10px}.wlinks{margin-top:10px}
@@ -407,56 +413,73 @@ function spInit(){
   const sc = document.createElement('script'); sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true;
   sc.onerror = () => toast('Spotify could not load right now'); document.head.appendChild(sc);
 }
-/* PS5 cast: Mac (PS Remote Play window) -> WebRTC -> this screen */
-const ps = makePanel(`
-  <div class="wbar"><b style="font-size:22px;align-self:center;margin-right:auto;padding-left:6px">PC/MAC</b>
-    <button data-act="psCode">Saisir le code</button><button data-act="gameMode" class="gmB">⚡ Mode jeu</button><button data-act="psUnmute" class="psSnd">🔊 Son</button><button data-act="psClose">Fermer</button></div>
-  <div class="scr" style="position:relative"><canvas class="castC" width="1280" height="720"></canvas><div class="pcpad" data-mir><b class="pcc">····</b><div class="pcg"><button data-act="pcK" data-k="1" data-keep>1</button><button data-act="pcK" data-k="2" data-keep>2</button><button data-act="pcK" data-k="3" data-keep>3</button><button data-act="pcK" data-k="4" data-keep>4</button><button data-act="pcK" data-k="5" data-keep>5</button><button data-act="pcK" data-k="6" data-keep>6</button><button data-act="pcK" data-k="7" data-keep>7</button><button data-act="pcK" data-k="8" data-keep>8</button><button data-act="pcK" data-k="9" data-keep>9</button><button data-act="pcDel" data-keep>⌫</button><button data-act="pcK" data-k="0" data-keep>0</button><button data-act="pcGo" data-keep class="tint">OK</button></div><button data-act="pcMic" data-keep class="pcmic">Dicter le code</button><small class="pcs">Entre le code à 4 chiffres affiché sur la page cast</small></div></div>
-  <p class="sub psSt" data-mir style="margin:10px 6px 0">Sur ton Mac/PC ouvre <b>yaniscochet-ai.github.io/sk-vision/cast.html</b> (Chrome est le mieux), then Menu → PC/MAC cast → type the code.</p>`, 960, 'psp', 1950);
-ps.element.hidden = true;
-let castPeer = null;
-/* the stream plays in a tiny hidden <video>; frames are painted onto a canvas in the 3D screen
-   (iPhone drops video pictures inside tilted 3D layers, canvases don't have that bug) */
-const castV = document.createElement('video');
-castV.playsInline = true; castV.muted = true; castV.autoplay = true; castV.setAttribute('playsinline', '');
-castV.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';
-document.body.appendChild(castV);
-const castC = q(ps, '.castC'), castX = castC.getContext('2d');
-function paintCast(){
-  if (castV.readyState >= 2 && !ps.element.hidden){
-    const vw = castV.videoWidth || 16, vh = castV.videoHeight || 9, k = Math.min(1280 / vw, 720 / vh), w = vw * k, h = vh * k;
-    castX.fillStyle = '#000'; castX.fillRect(0, 0, 1280, 720);
-    castX.drawImage(castV, (1280 - w) / 2, (720 - h) / 2, w, h);
-  }
-  if (castV.requestVideoFrameCallback) castV.requestVideoFrameCallback(paintCast); else requestAnimationFrame(paintCast);
-}
+/* PC/MAC screens: up to 3 floating monitors; each shows one window/screen shared from a computer (its own 4-digit code) */
 const PH = (() => { const h = new URLSearchParams(location.search).get('ph'); if (!h) return {}; const [host, port] = h.split(':'); return {host, port: +port, path: '/', secure: false}; })();
-const psSt = t => { q(ps, '.psSt').textContent = t; const p = q(ps, '.pcs'); if (p) p.textContent = t; };
-let pcCode = '';
-const pcShow = () => { q(ps, '.pcc').textContent = pcCode.padEnd(4, '·'); };
-function pcOpen(){ pcCode = ''; pcShow(); q(ps, '.pcpad').hidden = false; psSt(jv.on ? 'Dis les 4 chiffres à voix haute (« quatre deux sept un »)' : 'Tape le code, ou touche Dicter et dis-le à voix haute'); }
 function loadScript(src){ return new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); }
-async function castConnect(code){
-  if (!/^\d{4}$/.test(code)) return psSt('Le code doit avoir 4 chiffres');
-  front(ps); psSt('Connexion…');
-  try { await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'); } catch { return psSt('Could not load the connection helper. Check your internet'); }
-  if (castPeer) castPeer.destroy();
-  castPeer = new Peer({...PH, config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}]}});
-  castPeer.on('open', id => {
-    const c = castPeer.connect('skvision-cast-' + code, {reliable: true});
-    c.on('open', () => { c.send({hello: id}); psSt('Connecté. Clique sur Start casting sur l\u2019ordinateur'); });
+const pcPad = [...'123456789'].map(k => `<button data-act="pcK" data-k="${k}" data-keep>${k}</button>`).join('') + '<button data-act="pcDel" data-keep>⌫</button><button data-act="pcK" data-k="0" data-keep>0</button><button data-act="pcGo" data-keep class="tint">OK</button>';
+const pcHtml = i => `
+  <div class="wbar"><b style="font-size:22px;align-self:center;margin-right:auto;padding-left:6px">Écran ${i + 1}</b>
+    <button data-act="psCode">Code</button><button data-act="psAdd">+ Écran</button><button data-act="gameMode" class="gmB">⚡ Jeu</button><button data-act="psUnmute" class="psSnd">🔊 Son</button><button data-act="psClose">Fermer</button></div>
+  <div class="scr" style="position:relative"><canvas class="castC" width="1280" height="720"></canvas><div class="pcpad" data-mir><b class="pcc">····</b><div class="pcg">${pcPad}</div><button data-act="pcMic" data-keep class="pcmic">Dicter le code</button><small class="pcs">Entre le code à 4 chiffres affiché sur la page cast</small></div></div>
+  <p class="sub psSt" data-mir style="margin:10px 6px 0">Sur ton ordinateur ouvre <b>yaniscochet-ai.github.io/sk-vision/cast.html</b>, clique « Ajouter un écran » et tape ici le code affiché.</p>`;
+const PCS = [];
+for (let i = 0; i < 3; i++){
+  const o = makePanel(pcHtml(i), 960, 'psp', 1950); o.element.hidden = true;
+  // the stream plays in a tiny hidden <video>; frames are painted onto a canvas in the 3D screen (iPhone drops video inside tilted 3D layers, canvases are fine)
+  const v = document.createElement('video'); v.playsInline = true; v.muted = true; v.autoplay = true; v.setAttribute('playsinline', '');
+  v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; document.body.appendChild(v);
+  const c = q(o, '.castC'); PCS.push({o, i, v, c, x: c.getContext('2d'), peer: null, code: '', base: '', seg: -1, painting: false});
+}
+const ps = PCS[0].o, ps2 = PCS[1].o, ps3 = PCS[2].o;
+let pcAct = PCS[0];
+const scOf = e => PCS.find(s => s.o.element.contains(e)) || PCS[0];
+function paintCast(sc){
+  const v = sc.v;
+  if (v.readyState >= 2 && !sc.o.element.hidden){
+    const vw = v.videoWidth || 16, vh = v.videoHeight || 9, k = Math.min(1280 / vw, 720 / vh), w = vw * k, h = vh * k;
+    sc.x.fillStyle = '#000'; sc.x.fillRect(0, 0, 1280, 720); sc.x.drawImage(v, (1280 - w) / 2, (720 - h) / 2, w, h);
+  }
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => paintCast(sc)); else requestAnimationFrame(() => paintCast(sc));
+}
+const psSt = (sc, t) => { q(sc.o, '.psSt').textContent = t; const p = q(sc.o, '.pcs'); if (p) p.textContent = t; };
+const pcShow = sc => { q(sc.o, '.pcc').textContent = sc.code.padEnd(4, '·'); };
+function pcOpen(sc){ pcAct = sc; sc.code = ''; sc.base = ''; pcShow(sc); q(sc.o, '.pcpad').hidden = false; psSt(sc, jv.on ? 'Dis les 4 chiffres à voix haute (« quatre deux sept un »)' : 'Tape le code, ou touche Dicter et dis-le à voix haute'); }
+/* put a screen next to the ones already open (right, then left) */
+function pcSlot(sc){
+  const open = PCS.filter(s => s !== sc && !s.o.element.hidden);
+  if (!open.length){ front(sc.o); return; }
+  const base = open[0].o.position.clone().normalize(), yaw = open.length === 1 ? -.56 : .56;
+  sc.o.element.hidden = false; place(sc.o, base.applyAxisAngle(UP, yaw), sc.o.userData.dist);
+}
+function pcOpenNext(i){
+  const sc = i != null ? PCS[i] : PCS.find(s => s.o.element.hidden);
+  if (!sc){ toast('3 écrans au maximum'); return null; }
+  if (sc.o.element.hidden) pcSlot(sc);
+  if (!sc.v.srcObject) pcOpen(sc); else pcAct = sc;
+  return sc;
+}
+async function castConnect(sc, code){
+  if (!/^\d{4}$/.test(code)) return psSt(sc, 'Le code doit avoir 4 chiffres');
+  sc.o.element.hidden = false; psSt(sc, 'Connexion…');
+  try { await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'); } catch { return psSt(sc, 'Impossible de charger la connexion. Vérifie internet'); }
+  if (sc.peer) sc.peer.destroy();
+  const peer = sc.peer = new Peer({...PH, config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}]}});
+  peer.on('open', id => {
+    const c = peer.connect('skvision-cast-' + code, {reliable: true});
+    c.on('open', () => { c.send({hello: id}); psSt(sc, 'Connecté. En attente de l\u2019image de l\u2019ordinateur…'); });
   });
-  castPeer.on('call', call => {
+  peer.on('call', call => {
     call.answer();
     call.on('stream', st => {
       const lowLag = () => { try { for (const r of call.peerConnection.getReceivers()){ if ('jitterBufferTarget' in r) r.jitterBufferTarget = 0; if ('playoutDelayHint' in r) r.playoutDelayHint = 0; } } catch {} };
       lowLag(); setTimeout(lowLag, 2000);
-      const first = !castV.srcObject; castV.srcObject = st; castV.play().catch(() => {}); if (first) paintCast(); q(ps, '.pcpad').hidden = true; psSt('En direct. Touche Son une fois pour l\u2019audio'); });
-    call.on('close', () => { psSt('Flux terminé. Clique sur Start casting sur l\u2019ordinateur'); q(ps, '.pcpad').hidden = false; });
+      const first = !sc.v.srcObject; sc.v.srcObject = st; sc.v.play().catch(() => {}); if (first && !sc.painting){ sc.painting = true; paintCast(sc); }
+      q(sc.o, '.pcpad').hidden = true; psSt(sc, 'En direct. Touche Son une fois pour l\u2019audio'); });
+    call.on('close', () => { psSt(sc, 'Flux terminé. Ajoute à nouveau l\u2019écran sur l\u2019ordinateur'); q(sc.o, '.pcpad').hidden = false; });
   });
-  castPeer.on('error', e => psSt(e.type === 'peer-unavailable' ? 'Aucun ordinateur trouvé avec ce code. Vérifie le code sur la page cast' : 'Connection problem: ' + e.type));
+  peer.on('error', e => psSt(sc, e.type === 'peer-unavailable' ? 'Aucun écran trouvé avec ce code. Vérifie le code sur la page cast' : 'Problème de connexion : ' + e.type));
 }
-function psSound(){ const v = castV; if (!v.srcObject) return false; v.muted = false; v.volume = 1; v.play().catch(() => {}); q(ps, '.psSnd').textContent = '🔊 On'; return true; }
+function psSound(sc){ const v = sc.v; if (!v.srcObject) return false; v.muted = false; v.volume = 1; v.play().catch(() => {}); q(sc.o, '.psSnd').textContent = '🔊 On'; return true; }
 const SYMS = [['Apple', 'NASDAQ:AAPL'], ['Nvidia', 'NASDAQ:NVDA'], ['Tesla', 'NASDAQ:TSLA'], ['Bitcoin', 'BITSTAMP:BTCUSD'], ['Ethereum', 'BITSTAMP:ETHUSD'], ['USD/INR', 'FX_IDC:USDINR'], ['Gold', 'TVC:GOLD'], ['Crude oil', 'TVC:USOIL']];
 const INDIA = [['NIFTY 50', 'NSE:NIFTY'], ['Bank Nifty', 'NSE:BANKNIFTY'], ['Reliance', 'NSE:RELIANCE'], ['TCS', 'NSE:TCS'], ['HDFC Bank', 'NSE:HDFCBANK']];
 const stocks = makePanel(`
@@ -536,7 +559,6 @@ const cc = makePanel(`
     <button class="ctile" data-act="qual"><i>${ICO.bolt}</i><span class="qualB">Fluidité : Équilibré</span></button>
     <button class="ctile" data-act="jarvis" data-t="jarvis"><i>${ICO.jarvis}</i>Jarvis</button>
     <button class="ctile" data-act="gaze" data-t="gaze"><i>◉</i>Clic au regard</button>
-    <button class="ctile" data-act="skel" data-t="skel"><i>${ICO.hand}</i>Mains</button>
     <button class="ctile" data-act="recenter"><i>⌖</i>Recentrer</button>
     <button class="ctile" data-act="snap"><i>${ICO.snap}</i>Capture</button>
     <button class="ctile" data-act="sound"><i>${ICO.vol}</i>Son</button>
@@ -1022,18 +1044,18 @@ const acts = {
   kClear: () => { kText = ''; kShow(); }, kClose: () => { kb.element.hidden = true; },
   kGo: () => { if (!kText.trim()) return toast('Type something first'); openWeb(kText.trim()); front(web); },
   kYT: () => { const id = parseId(kText); if (!id) return toast('Type or paste a YouTube link first'); loadYT(id); front(vid); toast('Tap the video once for sound'); },
-  psHere: () => { front(ps); if (!castV.srcObject) pcOpen(); },
-  pcK: e => { if (pcCode.length < 4){ pcCode += e.dataset.k; pcShow(); } if (pcCode.length === 4) castConnect(pcCode); },
-  pcMic: () => { if (!jv.on && !jvStart()) return; jvPref = true; try { localStorage.setItem('skvJarvis', '1'); } catch {} ccSync(); pcOpen(); },
-  pcDel: () => { pcCode = pcCode.slice(0, -1); pcShow(); },
-  pcGo: () => castConnect(pcCode),
-  psCode: () => { pcOpen(); },
-  castGo: () => { castConnect($('#castCode').value.trim()); },
-  psUnmute: () => { if (!psSound()) toast('Connect to your Mac first'); },
-  gameMode: e => { handsPaused = !handsPaused; if (handsPaused) res = null; e.textContent = handsPaused ? '⚡ Game mode: ON' : '⚡ Game mode'; toast(handsPaused ? 'Hand tracking paused for less lag. Use finger taps' : 'Hand tracking back on'); },
-  psClose: () => { ps.element.hidden = true; },
+  psHere: () => { pcOpenNext(); }, psAdd: () => { pcOpenNext(); },
+  pcK: e => { const sc = scOf(e); pcAct = sc; if (sc.code.length < 4){ sc.code += e.dataset.k; pcShow(sc); } if (sc.code.length === 4) castConnect(sc, sc.code); },
+  pcMic: e => { if (!jv.on && !jvStart()) return; jvPref = true; try { localStorage.setItem('skvJarvis', '1'); } catch {} ccSync(); pcOpen(scOf(e)); },
+  pcDel: e => { const sc = scOf(e); sc.code = sc.code.slice(0, -1); pcShow(sc); },
+  pcGo: e => { const sc = scOf(e); castConnect(sc, sc.code); },
+  psCode: e => { pcOpen(scOf(e)); },
+  castGo: () => { castConnect(PCS[0], $('#castCode').value.trim()); },
+  psUnmute: e => { if (!psSound(scOf(e))) toast('Connecte d\u2019abord un ordinateur'); },
+  gameMode: e => { handsPaused = !handsPaused; if (handsPaused) res = null; e.textContent = handsPaused ? '⚡ Jeu : ON' : '⚡ Jeu'; toast(handsPaused ? 'Suivi des mains en pause pour plus de fluidité' : 'Suivi des mains actif'); },
+  psClose: e => { scOf(e).o.element.hidden = true; },
   snap: () => snapshot(), shotClose: () => { $('#shot').hidden = true; },
-  sound: () => { if (!ps.element.hidden && psSound()) return toast('PC/MAC sound on'); ytCmd('unMute'); ytCmd('setVolume', [100]); muted = false; syncBtns(); flatOn(vid); toast('Tap the speaker / unmute icon on the video, then Done'); },
+  sound: () => { const lv = PCS.find(x => !x.o.element.hidden && x.v.srcObject); if (lv && psSound(lv)) return toast('Son du PC/MAC activé'); ytCmd('unMute'); ytCmd('setVolume', [100]); muted = false; syncBtns(); flatOn(vid); toast('Tap the speaker / unmute icon on the video, then Done'); },
   flat: e => { const o = NAMED[e.dataset.p]; if (o) flatOn(o); },
   flatOff: () => flatOff(),
   beep: () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
@@ -1053,6 +1075,7 @@ const acts = {
   obj: () => { addObject(); toggleMenu(false); },
   clearObj: () => { objects.forEach(o => glScene.remove(o)); objects.length = 0; },
   col: e => { penColor = e.dataset.c; document.querySelectorAll('.sw').forEach(b => b.classList.toggle('sel', b === e)); },
+  rz: e => { if (performance.now() - rzDone < 500) return; const o = e.closest('.panel')._obj; o.userData.dist = o.userData.dist > 1500 ? 1100 : o.userData.dist > 800 ? 650 : 1900; place(o, o.position.clone(), o.userData.dist); },
   pBig: e => resizeP(e.closest('.panel')._obj, 0.85), pSmall: e => resizeP(e.closest('.panel')._obj, 1.18),
   keepDraw: e => { keepDraw = !keepDraw; try { localStorage.setItem('skv-keepdraw', keepDraw ? '1' : ''); } catch {} e.textContent = 'Garder les dessins : ' + (keepDraw ? 'Oui' : 'Non'); },
   penMode: e => { penLine = !penLine; e.textContent = penLine ? '／ Line' : '✎ Free'; toast(penLine ? 'Line: pinch at start, move, let go at end' : 'Free drawing'); },
@@ -1090,21 +1113,29 @@ function panelAt(x, y){
 }
 let drag = null;  // {kind:'panel'|'obj', o, ...}
 function startDrag(kind, o, x, y){
-  if (kind === 'panel'){ const c = scrOf(o.position); drag = {kind, o, ox: c[0] - x, oy: c[1] - y, span0: 0}; o.element.classList.add('held'); }
+  if (kind === 'resize'){ const c = scrOf(o.position); drag = {kind, o, cx: c[0], cy: c[1], r0: Math.max(40, Math.hypot(x - c[0], y - c[1])), d0: o.userData.dist, span0: 0, moved: false}; o.element.classList.add('held'); }
+  else if (kind === 'panel'){ const c = scrOf(o.position); drag = {kind, o, ox: c[0] - x, oy: c[1] - y, span0: 0}; o.element.classList.add('held'); }
   else { drag = {kind, o, x0: x, y0: y, ry: o.rotation.y, rx: o.rotation.x, span0: 0}; o.userData.spin = false; }
 }
 function endDrag(){
   if (!drag) return;
-  if (drag.kind === 'panel') drag.o.element.classList.remove('held'); else setTimeout(((o) => () => o.userData.spin = true)(drag.o), 2500);
+  if (drag.kind === 'resize' && drag.moved) rzDone = performance.now();
+  if (drag.kind === 'panel' || drag.kind === 'resize') drag.o.element.classList.remove('held'); else setTimeout(((o) => () => o.userData.spin = true)(drag.o), 2500);
   drag = null;
 }
+let rzDone = 0;
 function dragTo(x, y){
+  if (drag.kind === 'resize'){   // drag the corner: further from the window centre = bigger window
+    const r = Math.hypot(x - drag.cx, y - drag.cy); if (Math.abs(r - drag.r0) > 8) drag.moved = true;
+    drag.o.userData.dist = THREE.MathUtils.clamp(drag.d0 * drag.r0 / Math.max(40, r), 420, 3000); place(drag.o, drag.o.position.clone(), drag.o.userData.dist); return;
+  }
   if (drag.kind === 'panel') place(drag.o, rayDir(x + drag.ox, y + drag.oy), drag.o.userData.dist);
   else { drag.o.rotation.y = drag.ry + (x - drag.x0) * .012; drag.o.rotation.x = drag.rx + (y - drag.y0) * .012; }
 }
 function twoHandScale(span){
   if (!drag.span0){ drag.span0 = span; drag.d0 = drag.kind === 'panel' ? drag.o.userData.dist : drag.o.scale.x; }
   const k = span / drag.span0;
+  if (drag.kind === 'resize') return;
   if (drag.kind === 'panel') drag.o.userData.dist = THREE.MathUtils.clamp(drag.d0 / k, 420, 3000);
   else drag.o.scale.setScalar(THREE.MathUtils.clamp(drag.d0 * k, .3, 4));
 }
@@ -1113,6 +1144,7 @@ let touchDrag = false;
 document.addEventListener('dblclick', e => { if (vr) return; if (e.target.closest('[data-act],input,iframe')) return; const p = e.target.closest('.panel'); if (p) focusToggle(p._obj); });
 document.addEventListener('pointerdown', e => {
   if (vr) return;
+  const rz = e.target.closest('.rzc'); if (rz){ startDrag('resize', rz.closest('.panel')._obj, e.clientX, e.clientY); touchDrag = true; e.preventDefault(); return; }
   if (e.target.closest('[data-act],input,iframe,#menu,.tbar')) return;
   const p = e.target.closest('.panel');
   if (p) startDrag('panel', p._obj, e.clientX, e.clientY);
@@ -1197,6 +1229,7 @@ function focusToggle(o){
 function pinchStart(size){
   pinching = true;
   const t = hoverEl || pick(cur.x, cur.y);        // sticky: use what you were aiming at before fingers closed
+  if (t && t.classList.contains('rzc')){ startDrag('resize', t.closest('.panel')._obj, cur.x, cur.y); return; }
   if (t){ run(t); return; }
   if (mode === 'draw'){
     const p = panelAt(cur.x, cur.y), loc = p && onPanel(p, cur.x, cur.y);
@@ -1246,7 +1279,6 @@ function handle(dt){
     for (const o of panels) o.element.classList.remove('aim');
     return [];
   }
-  if (showSkel) hands.forEach(P => drawHand(P, dist(P[0], P[9])));
   const P = hands[0], size = dist(P[0], P[9]) || 1, pd = dist(P[4], P[8]) / size;
   const ext = (t, p) => dist(P[0], P[t]) > dist(P[0], P[p]) * 1.12;
   const pointing = ext(8, 6) && !ext(12, 10) && !ext(16, 14) && pd > .42;
@@ -1300,7 +1332,6 @@ function handle(dt){
   const hot = !!hoverEl || pinching || !!over;
   const g = hx.createLinearGradient(P[0][0], P[0][1], cur.x, cur.y);
   g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, hot ? 'rgba(94,224,255,.95)' : 'rgba(255,255,255,.8)');
-  if (!pointing){ hx.strokeStyle = g; hx.lineWidth = 3; hx.beginPath(); hx.moveTo(...P[0]); hx.lineTo(cur.x, cur.y); hx.stroke(); }
   hx.beginPath(); hx.arc(cur.x, cur.y, pinching ? 9 : pointing ? 11 : 15, 0, 7);
   hx.lineWidth = 3; hx.strokeStyle = mode === 'draw' ? penColor : hot ? '#5ee0ff' : '#fff'; hx.stroke();
   if (pinching){ hx.fillStyle = mode === 'draw' ? penColor : '#5ee0ff'; hx.fill(); }
@@ -1318,10 +1349,10 @@ function handle(dt){
 /* ---------- remember layout (saved on this phone) ---------- */
 const LKEY = 'skv-layout-v1';
 let keepDraw = false; try { keepDraw = localStorage.getItem('skv-keepdraw') === '1'; } catch {}
-const NAMED = {vid, info, clock, wx, web, kb, stocks, sp, ps, cc, home};
+const NAMED = {vid, info, clock, wx, web, kb, stocks, sp, ps, ps2, ps3, cc, home};
 for (const o of panels){
   if (/clockp|wxp|homep|ccp/.test(o.element.className)) continue;
-  o.element.insertAdjacentHTML('beforeend', '<div class="wch"><button class="cl" data-act="winClose" aria-label="Fermer">✕</button><div class="gb"></div><div class="sz"><button data-act="pSmall" aria-label="Plus petit">−</button><button data-act="pBig" aria-label="Plus grand">+</button></div></div>');
+  o.element.insertAdjacentHTML('beforeend', '<div class="wch"><button class="cl" data-act="winClose" aria-label="Fermer">✕</button><div class="gb"></div><div class="sz"><button data-act="pSmall" aria-label="Plus petit">−</button><button data-act="pBig" aria-label="Plus grand">+</button></div></div><div class="rzc" data-act="rz" aria-label="Agrandir : glisse le coin"><svg viewBox="0 0 90 90" aria-hidden="true"><path class="a" d="M14 74Q74 74 74 14"/><path class="b" d="M14 72Q72 72 72 14"/></svg></div>');
 }
 let homeYaw = 0;
 const yawOf = v => Math.atan2(-v.x, -v.z);
@@ -1377,7 +1408,7 @@ function flatOff(){
 }
 
 /* ---------- snapshot: room + screens + 3D + drawings in one picture ---------- */
-const PNAME = {vid: '▶ YouTube', info: 'Hand controls', clock: '', wx: '', web: '🌐 Browser', kb: '⌨ Keyboard', stocks: '📈 Stocks', sp: '♫ Spotify', ps: 'PC/MAC', cc: '⚙ Centre de contrôle', home: 'Accueil'};
+const PNAME = {vid: '▶ YouTube', info: 'Hand controls', clock: '', wx: '', web: '🌐 Browser', kb: '⌨ Keyboard', stocks: '📈 Stocks', sp: '♫ Spotify', ps: 'Écran 1', ps2: 'Écran 2', ps3: 'Écran 3', cc: '⚙ Centre de contrôle', home: 'Accueil'};
 function snapshot(){
   const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR;
   const x = c.getContext('2d'); x.scale(DPR, DPR);
@@ -1428,6 +1459,12 @@ const WORLDS = [[/realite|reel|passthrough|camera|normal/, 'room', 'réalité'],
 const APPKW = [[/youtube|video/, 'YouTube'], [/navigateur|internet|safari|google/, 'Navigateur'], [/spotify|musique/, 'Spotify'], [/plans?\b|carte|maps/, 'Plans'], [/clavier/, 'Clavier'], [/dessin|dessine/, 'Dessin'],
   [/ballon/, 'Ballons'], [/objet|3d/, 'Objets 3D'], [/meteo/, 'Météo'], [/instagram|insta\b/, 'Instagram'], [/twitter|\bx\b/, 'X'], [/bourse|action/, 'Bourse'], [/netflix|film|serie/, 'Netflix'],
   [/capture|photo|screenshot/, 'Capture'], [/ps5|playstation|console|\bpc\b|\bmac\b|ordinateur|ordi/, 'PC/MAC'], [/horloge|heure/, 'Horloge'], [/\baide\b/, 'Aide']];
+const SCRRE = /(?:ecran|screen)\s*(un|1|deux|2|trois|3)\b|\b(premier|deuxieme|second|troisieme)\s+ecran|nouvel ecran|autre ecran|ajoute.*ecran/;
+function jvScreen(m){
+  const w = m[1] || m[2] || '', i = /^(un|1|premier)$/.test(w) ? 0 : /^(deux|2|deuxieme|second)$/.test(w) ? 1 : /^(trois|3|troisieme)$/.test(w) ? 2 : null;
+  const sc = pcOpenNext(i); if (!sc) return 'Trois écrans au maximum';
+  setTimeout(jvSleep, 1400); return 'Écran ' + (sc.i + 1) + ' : dis le code';
+}
 function jvCmd(t){
   const tag = (k, f) => { const n = performance.now(); if (jv.last && jv.last[0] === k && n - jv.last[1] < 3500) return jv.last[2]; const r = f(); jv.last = [k, n, r]; return r; };
   if (/merci|c.est bon|rendors|silence|tais/.test(t)) return tag('sleep', () => { setTimeout(jvSleep, 1200); return 'À votre service.'; });
@@ -1442,6 +1479,7 @@ function jvCmd(t){
     for (const [re, id, n] of WORLDS) if (re.test(t)) return tag('w' + id, () => { setWorld(id); home.element.hidden = true; return 'Mode ' + n + ' activé'; });
   if (/accueil|menu|applications|applis/.test(t)) return tag('home', () => { front(home); return 'Accueil ouvert'; });
   if (/reglage|parametre|centre de controle/.test(t)) return tag('cc', () => { front(cc); return 'Réglages ouverts'; });
+  { const m = t.match(SCRRE); if (m) return tag('scr' + m[0], () => jvScreen(m)); }
   for (const [re, name] of APPKW) if (re.test(t)) return tag('a' + name, () => {
     const b = [...home.element.querySelectorAll('.appt')].find(x => x.textContent.trim().endsWith(name)); if (!b) return null;
     if (b.dataset.act === 'ext'){ const w = window.open(b.dataset.u, '_blank'); if (!w){ front(home); return 'Touche ' + name + ' pour l\u2019ouvrir (iOS l\u2019exige)'; } return name + ' lancé'; }
@@ -1471,14 +1509,15 @@ function wordsToDigits(t){
   }
   return out;
 }
-const pcListening = () => jv.on && !ps.element.hidden && !q(ps, '.pcpad').hidden;
-let pcBase = '', pcSeg = -1;
+const pcTarget = () => (pcAct && !pcAct.o.element.hidden && !q(pcAct.o, '.pcpad').hidden) ? pcAct : (PCS.find(x => !x.o.element.hidden && !q(x.o, '.pcpad').hidden) || null);
+const pcListening = () => jv.on && !!pcTarget();
 function pcVoice(txt, idx, fin){
-  if (/efface|recommence|corrige|annule/.test(txt)){ pcCode = ''; pcBase = ''; pcShow(); return true; }
+  const sc = pcTarget(); if (!sc || SCRRE.test(txt)) return false;
+  if (/efface|recommence|corrige|annule/.test(txt)){ sc.code = ''; sc.base = ''; pcShow(sc); return true; }
   const d = wordsToDigits(txt); if (!d) return false;
-  if (idx !== pcSeg){ pcBase = pcCode; pcSeg = idx; }
-  pcCode = (pcBase + d).slice(0, 4); pcShow(); if (fin) pcBase = pcCode;
-  if (pcCode.length === 4){ const c = pcCode; pcBase = ''; castConnect(c); }
+  if (idx !== sc.seg){ sc.base = sc.code; sc.seg = idx; }
+  sc.code = (sc.base + d).slice(0, 4); pcShow(sc); if (fin) sc.base = sc.code;
+  if (sc.code.length === 4){ const c = sc.code; sc.base = ''; castConnect(sc, c); }
   return true;
 }
 function jvStart(){
@@ -1501,7 +1540,7 @@ function jvStart(){
     }
   };
   r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){ jvStop(); toast('Micro refusé : autorise-le dans Safari'); ccSync(); } };
-  r.onend = () => { pcSeg = -1; if (jv.on && jv.rec === r) setTimeout(() => { try { r.start(); } catch {} }, 250); };
+  r.onend = () => { PCS.forEach(x => x.seg = -1); if (jv.on && jv.rec === r) setTimeout(() => { try { r.start(); } catch {} }, 250); };
   try { r.start(); } catch {}
   return true;
 }
