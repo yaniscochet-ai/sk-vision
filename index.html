@@ -297,6 +297,10 @@ try { const sv = JSON.parse(localStorage.skvrCfg || '{}'); if (sv.v === 3) Objec
 try { vr = /[?&]vr=1/.test(location.search) || localStorage.skvr === '1'; } catch {}
 let W = innerWidth / (vr ? 2 : 1), H = innerHeight;
 const DPR = Math.min(devicePixelRatio || 1, 2);
+/* performance levels: 0 = Eco, 1 = Balanced, 2 = Max (overlay canvas scale, 3D scale, hand-tracking every N frames, sky fps) */
+let Q = 1; try { const v = localStorage.getItem('skvQ'); if (v !== null && v !== '') Q = Math.max(0, Math.min(2, +v)); } catch {}
+const QP = [{o: 1, g: 1, hand: 2, env: 15}, {o: 1, g: 1.25, hand: 1, env: 24}, {o: Math.min(DPR, 1.5), g: DPR, hand: 1, env: 30}];
+let ODPR = QP[Q].o;
 const UP = new THREE.Vector3(0, 1, 0);
 
 /* ---------- renderers: CSS3D for screens, WebGL for 3D objects ---------- */
@@ -304,7 +308,7 @@ const camera = new THREE.PerspectiveCamera(66, W / H, 1, 20000);
 const scene = new THREE.Scene(), glScene = new THREE.Scene();
 const css = new CSS3DRenderer(); $('#world').appendChild(css.domElement);
 const gl = new THREE.WebGLRenderer({canvas: $('#gl'), alpha: true, antialias: true});
-gl.setPixelRatio(DPR); gl.setClearColor(0x000000, 0);
+gl.setPixelRatio(QP[Q].g); gl.setClearColor(0x000000, 0);
 glScene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(800, 1600, 900); glScene.add(sun);
 /* make the 3D camera see exactly what the real lens sees, so objects stay glued to the room (works for 0.5x and 1x) */
@@ -320,8 +324,8 @@ function resize(){
   W = innerWidth / (vr ? 2 : 1); H = innerHeight;
   camera.aspect = W / H; camera.updateProjectionMatrix(); updFov(); if (vr) vrStyle();
   css.setSize(W, H); gl.setSize(W, H, false);
-  for (const c of [hc, env, fxc]){ c.width = W * DPR; c.height = H * DPR; }
-  for (const x of [hx, ex, fx]) x.setTransform(DPR, 0, 0, DPR, 0, 0);
+  for (const c of [hc, env, fxc]){ c.width = W * ODPR; c.height = H * ODPR; }
+  for (const x of [hx, ex, fx]) x.setTransform(ODPR, 0, 0, ODPR, 0, 0);
 }
 addEventListener('resize', resize); resize();
 const focal = () => (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -506,6 +510,7 @@ const ICO = {
   help: S('<circle cx="24" cy="24" r="16.5"/><path d="M19 19.5a5 5 0 1 1 7 4.6c-1.7 1-2 2-2 3.6"/>' + F('M24 33.2a1.9 1.9 0 1 0 .01 0z')),
   jarvis: S('<circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="8"/><path d="M24 8v4M24 36v4M8 24h4M36 24h4"/>' + F('M24 21a3 3 0 1 0 .01 0z'), 2.8),
   pc: S('<rect x="6" y="9" width="36" height="23" rx="4.5"/><path d="M17 40h14M24 32v8"/>'),
+  bolt: S('<path d="M27 6 12 27h10l-2.5 15L36 20H26z"/>'),
   hand: S('<path d="M14 29V19a2.4 2.4 0 0 1 4.8 0V13a2.4 2.4 0 0 1 4.8 0v1.5a2.4 2.4 0 0 1 4.8 0V17a2.4 2.4 0 0 1 4.8 0v13c0 7-4 10.5-9.4 10.5-5 0-7.4-3-10-8.5z"/>', 2.8),
   vol: S('<path d="M9 20h6l9-7.5v23L15 28.5H9z"/><path d="M30.5 18.5q4 5.5 0 11M35 14q7 10 0 20"/>', 3)
 };
@@ -526,6 +531,7 @@ const cc = makePanel(`
   <div class="cgrid">
     <button class="ctile" data-act="vrToggle" data-t="vr"><i>${ICO.vr}</i>Mode casque</button>
     <button class="ctile" data-act="lens" data-t="lens"><i>${ICO.snap}</i><span class="lensB">Caméra 0,5×</span></button>
+    <button class="ctile" data-act="qual"><i>${ICO.bolt}</i><span class="qualB">Fluidité : Équilibré</span></button>
     <button class="ctile" data-act="jarvis" data-t="jarvis"><i>${ICO.jarvis}</i>Jarvis</button>
     <button class="ctile" data-act="gaze" data-t="gaze"><i>◉</i>Clic au regard</button>
     <button class="ctile" data-act="skel" data-t="skel"><i>${ICO.hand}</i>Mains</button>
@@ -983,6 +989,7 @@ const acts = {
   clockHere: () => front(clock), infoHere: () => front(info),
   jarvis: () => { if (jv.on){ jvStop(); toast('Jarvis désactivé'); } else if (jvStart()){ jvWake('Dis « Jarvis » pour me réveiller'); toast('Jarvis écoute : dis « Jarvis »'); } jvPref = jv.on; try { localStorage.setItem('skvJarvis', jvPref ? '1' : ''); } catch {} ccSync(); },
   env: e => setWorld(e.dataset.e),
+  qual: () => setQ((Q + 1) % 3),
   dimD: e => setDim(dim - +e.dataset.v),
   gaze: () => { gazeOn = !gazeOn; try { localStorage.setItem('skvGaze', gazeOn ? '1' : ''); } catch {} ccSync(); toast(gazeOn ? 'Clic au regard : fixe un bouton 1 s' : 'Clic au regard désactivé'); },
   winClose: e => { const o = e.closest('.panel')._obj; o.element.hidden = true; if (o === vid) ytCmd('pauseVideo'); if (o === sp && spCtl && !spPaused) spCtl.pause(); if (flatO === o) flatOff(); },
@@ -1132,8 +1139,10 @@ async function loadHands(st){
   catch { st('GPU busy, using CPU…'); hl = await HandLandmarker.createFromOptions(files, opts('CPU')); }
 }
 let handsPaused = false;
+let hk = 0;
 function track(now){
   if (handsPaused || !hl || cam.readyState < 2 || cam.currentTime === lastT) return;
+  if (QP[Q].hand > 1 && (++hk % QP[Q].hand)) return;
   lastT = cam.currentTime;
   try { res = hl.detectForVideo(cam, now); frames++; } catch {}
 }
@@ -1152,7 +1161,7 @@ function pick(x, y){
 /* magnetic aim: if the centre dot is not exactly on a button, take the nearest one within ~60 px */
 function pickNear(x, y){
   let el = pick(x, y); if (el) return el;
-  for (const r of [16, 32, 48, 64]) for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4; el = pick(x + Math.cos(a) * r, y + Math.sin(a) * r); if (el) return el; }
+  for (const r of [24, 48]) for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4; el = pick(x + Math.cos(a) * r, y + Math.sin(a) * r); if (el) return el; }
   return null;
 }
 let gzN = 0, gzEl = null;
@@ -1162,7 +1171,7 @@ let gazeOn = false, gazeEl = null, gazeT = 0, gazeDone = null;
 try { gazeOn = localStorage.getItem('skvGaze') === '1'; } catch {}
 function gazeWanted(){ return gazeOn || (vr && mode === 'ui'); }
 function gazeStep(dt){
-  const cx = W / 2, cy = H / 2; if (++gzN % 3 === 1) gzEl = pickNear(cx, cy); const el = gzEl;
+  const cx = W / 2, cy = H / 2; if (++gzN % 4 === 1) gzEl = pickNear(cx, cy); const el = gzEl;
   setHover(el);
   if (gazeOn){
     if (el && el !== gazeDone){
@@ -1423,6 +1432,8 @@ function jvCmd(t){
   if (/ferme.*(tout|fenetre|appli)|tout fermer/.test(t)) return tag('closeall', () => { for (const o of panels){ o.element.hidden = true; } try { ytCmd('pauseVideo'); } catch {} return 'Tout est fermé'; });
   if (/(sors|quitte|arrete).*casque/.test(t)) return tag('vroff', () => { setVR(false); return 'Mode casque désactivé'; });
   if (/(mode|passe|mets|active).*casque|casque.*(on|active)/.test(t)) return tag('vron', () => { setVR(true); return 'Mode casque activé'; });
+  if (/economie|moins de lag|plus fluide|fluidite|ca lag|ca rame/.test(t)) return tag('q0', () => { setQ(0); return 'Mode économie activé'; });
+  if (/qualite (max|maximale|haute)|plein ecran qualite|haute definition/.test(t)) return tag('q2', () => { setQ(2); return 'Qualité maximale'; });
   if (/(plus )?sombre|assombri|baisse la lumiere/.test(t)) return tag('dim+', () => { setDim(dim + .25); return 'Luminosité réduite'; });
   if (/(plus )?clair|eclaircis|lumiere/.test(t)) return tag('dim-', () => { setDim(dim - .25); return 'Luminosité augmentée'; });
   if (/mode|passe|mets|va |active|decor|environnement|bascule|emmene|retour|retourne|ramene/.test(t) || t.split(/\s+/).length <= 3)
@@ -1536,7 +1547,7 @@ function drawJarvis(dt, t){
   fx.fillStyle = g; fx.fillRect(-R, sy - R * .18, R * 2, R * .2);
   fx.restore();
   fx.globalCompositeOperation = 'source-over'; fx.textAlign = 'center'; fx.textBaseline = 'middle';
-  fx.shadowColor = 'rgba(94,224,255,.9)'; fx.shadowBlur = 12;
+  fx.shadowColor = 'rgba(94,224,255,.9)'; fx.shadowBlur = 5;
   fx.font = `700 ${Math.max(12, R * .13)}px ui-monospace,SFMono-Regular,Menlo,monospace`; fx.fillStyle = `rgba(200,248,255,${a.toFixed(3)})`;
   spaced('J.A.R.V.I.S', 0, R * 1.2, R * .05);
   fx.font = `500 ${Math.max(11, R * .1)}px -apple-system,system-ui,sans-serif`; fx.fillStyle = `rgba(150,235,255,${(a * .95).toFixed(3)})`;
@@ -1547,6 +1558,7 @@ function drawJarvis(dt, t){
 
 /* ---------- main loop ---------- */
 let prev = performance.now();
+let envT = 0, envDirty = false, glBusy = false, glWas = false, rf = 0, rfT = 0, lowT = 0;
 function loop(now){
   const dt = Math.min(.1, (now - prev) / 1000); prev = now;
   updCam(); track(now);
@@ -1555,9 +1567,14 @@ function loop(now){
   if (gazeWanted() && !cur.on) gazeStep(dt);
   if (touchTip) tips.push(touchTip);
   updGame(dt, tips); animObjects(dt, now / 1000);
-  if (world !== 'room') drawEnv(now / 1000);
+  if (world !== 'room' && now - envT >= 1000 / QP[Q].env){ envT = now; drawEnv(now / 1000); envDirty = true; }
   drawFx(dt); drawJarvis(dt, now / 1000);
-  gl.render(glScene, camera); if (!flatO) css.render(scene, camera);
+  glBusy = glScene.children.length > 2; if (glBusy || glWas) gl.render(glScene, camera); glWas = glBusy;
+  if (!flatO) css.render(scene, camera);
+  rf++; if (now - rfT > 1000){
+    const rate = rf * 1000 / (now - rfT); rf = 0; rfT = now;
+    if (now > 14000 && cam.readyState >= 2 && !document.hidden && rate < 21 && Q > 0){ if (++lowT >= 3){ setQ(Q - 1, true); lowT = 0; } } else lowT = 0;
+  }
   if (vr) vrMirror(now);
   if (now - fpsT > 1000){
     fps = frames; frames = 0; fpsT = now;
@@ -1572,6 +1589,12 @@ addEventListener('pointerdown', e => { if (mode === 'game' && !vr) touchTip = [e
 addEventListener('pointermove', e => { if (touchTip) touchTip = [e.clientX, e.clientY]; });
 addEventListener('pointerup', () => { touchTip = null; });
 
+const QN = ['Éco', 'Équilibré', 'Max'];
+function qualUi(){ const b = q(cc, '.qualB'); if (b) b.textContent = 'Fluidité : ' + QN[Q]; }
+function setQ(n, auto){
+  Q = Math.max(0, Math.min(2, n)); ODPR = QP[Q].o; gl.setPixelRatio(QP[Q].g); resize(); try { localStorage.setItem('skvQ', Q); } catch {}
+  qualUi(); toast(auto ? 'Trop lent : passage en mode ' + QN[Q] + ' pour plus de fluidité' : 'Fluidité : ' + QN[Q]);
+}
 /* ---------- headset mode: same view in both eyes, right eye is a live copy of the left ---------- */
 const eyeR = document.createElement('div'); eyeR.id = 'eyeR'; document.body.appendChild(eyeR);
 let camR = null, worldR = null, mir = {}, lastSlow = 0, lastYtFix = 0;
@@ -1586,6 +1609,7 @@ function vrInfo(){
 function lensUi(){ q(cc, '.lensB').textContent = 'Caméra ' + (lensZ < 1 ? '0,5×' : '1×'); }
 function ccSync(){
   if (cc.element.hidden) return;
+  qualUi();
   const on = (t, v) => { const b = cc.element.querySelector(`[data-t="${t}"]`); b && b.classList.toggle('on', !!v); };
   on('vr', vr); on('lens', lensZ < 1); on('gaze', gazeOn); on('jarvis', jv.on); on('skel', showSkel); on('wx', !wx.element.hidden);
   q(cc, '.dimI').style.width = Math.round((1 - dim) * 100) + '%';
@@ -1619,15 +1643,16 @@ function vrMirror(now){
   camR.style.opacity = cam.style.opacity; camR.style.filter = cam.style.filter;
   mir.env[1].style.display = world !== 'room' ? 'block' : 'none';
   for (const k in mir){
-    const [src, c, x] = mir[k]; if (k === 'env' && world === 'room') continue;
+    const [src, c, x] = mir[k]; if (k === 'env' && (world === 'room' || !envDirty)) continue; if (k === 'gl' && !glBusy && !glWas) continue;
     if (c.width !== src.width || c.height !== src.height){ c.width = src.width; c.height = src.height; }
     x.clearRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0);
   }
+  envDirty = false;
   const A = css.domElement, B = worldR.firstChild; if (!B) return;
   syncEl(A, B); syncEl(A.firstChild, B.firstChild);
   const ca = A.firstChild.firstChild, cb = B.firstChild.firstChild; syncEl(ca, cb);
   if (ca.children.length !== cb.children.length){ buildEyeR(); return; }
-  const slow = now - lastSlow > 180; if (slow) lastSlow = now;
+  const slow = now - lastSlow > 300; if (slow) lastSlow = now;
   for (let i = 0; i < ca.children.length; i++){
     const a = ca.children[i], b = cb.children[i]; syncEl(a, b);
     if (a.hidden) continue;
