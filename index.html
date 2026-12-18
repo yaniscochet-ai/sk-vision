@@ -14,7 +14,7 @@
 :root{--acc:#7cc8ff;--ink:#fff;--ink2:rgba(255,255,255,.7);--ink3:rgba(255,255,255,.46);
 --f:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;
 --sheen:linear-gradient(158deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.09) 34%,rgba(255,255,255,.03) 60%,rgba(255,255,255,.15) 100%);
---rim:inset 0 1.5px 1px rgba(255,255,255,.72),inset 0 -1px 1px rgba(255,255,255,.22),inset 1.5px 0 1px rgba(255,255,255,.26),inset -1.5px 0 1px rgba(255,255,255,.14);
+--rim:inset 0 2.5px 2px rgba(255,255,255,.85),inset 0 -4px 7px rgba(0,0,0,.3),inset 2px 0 2px rgba(255,255,255,.28),inset -2px 0 4px rgba(0,0,0,.14);
 --blur:blur(24px) saturate(1.8)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -40,7 +40,7 @@ button,.btn{font:600 17px/1.1 var(--f);letter-spacing:-.01em;color:var(--ink);te
   position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
   min-height:54px;padding:0 22px;border-radius:999px;
   background:var(--sheen),rgba(150,165,205,.22);
-  box-shadow:var(--rim),0 8px 22px rgba(0,0,0,.26),0 1px 3px rgba(0,0,0,.3);
+  box-shadow:var(--rim),0 12px 22px rgba(0,0,0,.34),0 4px 6px rgba(0,0,0,.3),0 1px 1px rgba(0,0,0,.4);
   transition:transform .24s cubic-bezier(.3,1.5,.5,1),background .2s,box-shadow .2s,color .2s}
 button.hover,.btn.hover{background:var(--sheen),rgba(255,255,255,.4);transform:scale(1.07);
   box-shadow:var(--rim),0 0 0 1px rgba(255,255,255,.38),0 12px 30px rgba(0,0,0,.32),0 0 28px rgba(124,200,255,.55)}
@@ -56,8 +56,8 @@ button:disabled{opacity:.5}
 .panel::after,.panel button::after,.panel .btn::after,.panel input::after,.panel .gl::after{display:none}
 .panel,.panel *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .panel{pointer-events:auto;touch-action:none;color:var(--ink);padding:16px;border-radius:38px;
-  background:var(--sheen),rgba(34,40,60,.74);
-  box-shadow:var(--rim),0 40px 90px rgba(0,0,0,.45),0 6px 16px rgba(0,0,0,.3);
+  background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,0) 38%,rgba(0,0,0,.16)),var(--sheen),rgba(34,40,60,.78);
+  box-shadow:var(--rim),0 60px 110px rgba(0,0,0,.5),0 22px 34px rgba(0,0,0,.36),0 5px 9px rgba(0,0,0,.34);
   transition:box-shadow .2s}
 .panel.aim{box-shadow:var(--rim),0 0 0 3px rgba(255,255,255,.42),0 40px 90px rgba(0,0,0,.45)}
 .panel.held{box-shadow:var(--rim),0 0 0 3px var(--acc),0 0 70px rgba(124,200,255,.55),0 40px 90px rgba(0,0,0,.5)}
@@ -69,15 +69,16 @@ button:disabled{opacity:.5}
 .pcc{font-size:48px;letter-spacing:.3em;color:#5ee0ff;line-height:1;padding-left:.3em}
 .pcg{display:grid;grid-template-columns:repeat(3,96px);gap:8px}
 .pcg button{min-height:54px;font-size:24px;padding:0}
-.jvlbl{position:absolute;white-space:nowrap;text-align:center;color:#eaf6ff;font:700 34px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.32em;text-shadow:0 0 16px rgba(90,170,255,.95);pointer-events:none}
-.jvlbl span{display:block;font:500 26px -apple-system,system-ui,sans-serif;letter-spacing:0;margin-top:10px;opacity:.92}
+.wbar button,.wbar .btn,.wbar a{display:none!important}
+.pdots{display:none!important}
 .pcmic{min-height:44px;font-size:16px;padding:0 20px}
 .pcs{color:var(--ink2);font-size:14px;max-width:420px;text-align:center}
 /* window bar under each window: close · grab bar · size */
 .wch{position:absolute;left:0;right:0;top:100%;margin-top:18px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 4px;pointer-events:none}
+.rzc svg{filter:none}
 .wch>*{pointer-events:auto}
 .wch .cl{width:56px;min-height:56px;padding:0;font-size:22px;justify-self:start}
-.wch .gb{width:240px;height:14px;border-radius:14px;background:rgba(255,255,255,.62);box-shadow:var(--rim),0 4px 14px rgba(0,0,0,.3);transition:background .2s,transform .2s}
+.wch .gb{width:240px;height:16px;border-radius:16px;background:linear-gradient(rgba(255,255,255,.9),rgba(205,214,235,.7));box-shadow:var(--rim),0 7px 12px rgba(0,0,0,.4),0 2px 3px rgba(0,0,0,.4);transition:background .2s,transform .2s}
 .held .gb{background:var(--acc);transform:scaleX(1.12)}
 .wch .sz{display:flex;gap:8px;justify-self:end}
 .wch .sz button{width:68px;min-height:68px;padding:0;font-size:30px}
@@ -510,7 +511,8 @@ function stockOverview(){
 }
 let kText = '';
 const kShow = () => { q(kb, '.ktext').textContent = kText; };
-function front(o, yOff = 0, yaw = 0){ if (o === vid && !ytId) loadYT('aqz-KE-bpKQ'); o.element.hidden = false; toggleMenu(false); if (o !== home) home.element.hidden = true; if (o !== cc) cc.element.hidden = true; const d = fwd().applyAxisAngle(UP, yaw); d.y += yOff; place(o, d.normalize(), o.userData.dist); }
+function hPageSet(p){ home.element.querySelectorAll('.apage').forEach(g => { g.hidden = +g.dataset.p !== p; }); }
+function front(o, yOff = 0, yaw = 0){ if (o === home && home.element.hidden){ hPageSet(0); const t = q(home, '.apages'); if (t){ t.hidden = false; q(home, '.envgrid').hidden = true; home.element.querySelectorAll('.htabs [data-t]').forEach(b => b.classList.toggle('sel', b.dataset.t === 'apps')); } } if (o === vid && !ytId) loadYT('aqz-KE-bpKQ'); o.element.hidden = false; toggleMenu(false); if (o !== home) home.element.hidden = true; if (o !== cc) cc.element.hidden = true; const d = fwd().applyAxisAngle(UP, yaw); d.y += yOff; place(o, d.normalize(), o.userData.dist); }
 const webHist = [];
 function openWeb(u, push = true){
   if (!/^https?:\/\//i.test(u)) u = /\.[a-z]{2,}(\/|$)/i.test(u) && !/\s/.test(u) ? 'https://' + u : 'https://en.m.wikipedia.org/w/index.php?search=' + encodeURIComponent(u);
@@ -541,6 +543,8 @@ const ICO = {
   help: S('<circle cx="24" cy="24" r="16.5"/><path d="M19 19.5a5 5 0 1 1 7 4.6c-1.7 1-2 2-2 3.6"/>' + F('M24 33.2a1.9 1.9 0 1 0 .01 0z')),
   jarvis: S('<circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="8"/><path d="M24 8v4M24 36v4M8 24h4M36 24h4"/>' + F('M24 21a3 3 0 1 0 .01 0z'), 2.8),
   pc: S('<rect x="6" y="9" width="36" height="23" rx="4.5"/><path d="M17 40h14M24 32v8"/>'),
+  apps: S('<rect x="9" y="9" width="12" height="12" rx="3.5"/><rect x="27" y="9" width="12" height="12" rx="3.5"/><rect x="9" y="27" width="12" height="12" rx="3.5"/><rect x="27" y="27" width="12" height="12" rx="3.5"/>', 3),
+  back: S('<path d="M29 10 15 24l14 14"/>', 4),
   bolt: S('<path d="M27 6 12 27h10l-2.5 15L36 20H26z"/>'),
   hand: S('<path d="M14 29V19a2.4 2.4 0 0 1 4.8 0V13a2.4 2.4 0 0 1 4.8 0v1.5a2.4 2.4 0 0 1 4.8 0V17a2.4 2.4 0 0 1 4.8 0v13c0 7-4 10.5-9.4 10.5-5 0-7.4-3-10-8.5z"/>', 2.8),
   vol: S('<path d="M9 20h6l9-7.5v23L15 28.5H9z"/><path d="M30.5 18.5q4 5.5 0 11M35 14q7 10 0 20"/>', 3)
@@ -580,20 +584,16 @@ cc.element.hidden = true;
 const ENVS = [['room', 'Passthrough', 'linear-gradient(135deg,#7d8ba3,#2a3342)'], ['space', 'Espace', 'radial-gradient(circle at 30% 30%,#4a3aa8,#03050b 72%)'],
   ['dusk', 'Crépuscule', 'linear-gradient(#2b2d6e,#b45a8e 60%,#ff9a5c)'], ['aurora', 'Aurore', 'linear-gradient(#04101f,#0c6b55 70%,#52ffb0)'],
   ['office', 'Bureau', 'linear-gradient(#2b2f73,#ffa766 50%,#3a281c 51%)']];
-const APPS = [
-  ['YouTube', 'yt', '#ff3b30', 'ytHere'], ['Navigateur', 'web', '#0a84ff', 'webHere'], ['Spotify', 'spotify', '#1db954', 'spotify'],
-  ['Plans', 'maps', '#34c759', 'maps'], ['Clavier', 'kb', '#8e8e93', 'kb'], ['Dessin', 'draw', '#ff375f', 'draw'],
-  ['Objets 3D', 'obj', '#32ade6', 'obj'], ['Météo', 'wx', '#ffb340', 'wxHere'],
-  ['Instagram', 'insta', '#c13584', 'ext', 'https://instagram.com'], ['X', 'x', '#1c1c1e', 'ext', 'https://x.com'], ['Bourse', 'stocks', '#30b050', 'stHere'],
-  ['Netflix', 'netflix', '#e50914', 'ext', 'https://www.netflix.com'], ['Capture', 'snap', '#ff7a1a', 'snap'], ['PC/MAC', 'pc', '#2f5bd3', 'psHere'],
-  ['Réglages', 'set', '#636366', 'cc'], ['Casque', 'vr', '#5e5ce6', 'vrToggle'], ['Horloge', 'clock', '#5b5b66', 'clockHere'], ['Aide', 'help', '#6e56cf', 'infoHere'], ['Jarvis', 'jarvis', '#0a9fc2', 'jarvis']
-];
+const APPS_MAIN = [['Météo', 'wx', '#ffb340', 'wxHere'], ['Horloge', 'clock', '#5b5b66', 'clockHere'], ['PC/MAC', 'pc', '#2f5bd3', 'psHere'], ['Objets 3D', 'obj', '#32ade6', 'obj'], ['Applis', 'apps', '#7a6cf0', 'hPage', 1]];
+const APPS_MORE = [['Retour', 'back', '#636366', 'hPage', 0], ['YouTube', 'yt', '#ff3b30', 'ytHere'], ['Navigateur', 'web', '#0a84ff', 'webHere'], ['Spotify', 'spotify', '#1db954', 'spotify'],
+  ['Plans', 'maps', '#34c759', 'maps'], ['Dessin', 'draw', '#ff375f', 'draw'], ['Bourse', 'stocks', '#30b050', 'stHere'],
+  ['Instagram', 'insta', '#c13584', 'ext', 'https://instagram.com'], ['X', 'x', '#1c1c1e', 'ext', 'https://x.com'], ['Netflix', 'netflix', '#e50914', 'ext', 'https://www.netflix.com'],
+  ['Capture', 'snap', '#ff7a1a', 'snap'], ['Aide', 'help', '#6e56cf', 'infoHere']];
 const SVG_APPS = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>';
 const SVG_ENV = '<svg viewBox="0 0 24 24"><path d="M3 19 9.5 8l4 6 2.5-3.5L21 19z"/><circle cx="17" cy="6" r="1.8"/></svg>';
-const tile = ([n, ic, c, a, u]) => `<button class="appt" data-act="${a}" ${u ? `data-u="${u}"` : ''}><span class="ico" style="--c:${c}">${ICO[ic]}</span>${n}</button>`;
-const PAGE_ROWS = [4, 5, 4], PER_PAGE = 13;
-const pages = []; for (let i = 0; i < APPS.length; i += PER_PAGE) pages.push(APPS.slice(i, i + PER_PAGE));
-const pageHtml = list => { let i = 0, out = ''; for (const n of PAGE_ROWS){ const r = list.slice(i, i + n); i += n; if (r.length) out += `<div class="arow">${r.map(tile).join('')}</div>`; } return out; };
+const tile = ([n, ic, c, a, u]) => `<button class="appt" data-act="${a}" ${a === 'hPage' ? `data-p="${u}" data-keep` : u ? `data-u="${u}"` : ''}><span class="ico" style="--c:${c}">${ICO[ic]}</span>${n}</button>`;
+const pages = [[APPS_MAIN, [3, 2]], [APPS_MORE, [4, 4, 4]]];
+const pageHtml = ([list, rows]) => { let i = 0, out = ''; for (const n of rows){ const r = list.slice(i, i + n); i += n; if (r.length) out += `<div class="arow">${r.map(tile).join('')}</div>`; } return out; };
 const home = makePanel(`<div class="home">
   <div class="htabs"><button class="sel" data-act="hTab" data-t="apps" data-keep aria-label="Apps">${SVG_APPS}</button><button data-act="hTab" data-t="envs" data-keep aria-label="Environnements">${SVG_ENV}</button><button data-act="cc" aria-label="Réglages"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></span></button><button data-act="homeClose" data-keep aria-label="Fermer">✕</button></div>
   <div class="hmain">
@@ -1015,7 +1015,7 @@ const acts = {
   vrAuto: () => { vrCfg.d = null; vrCfg.s = 1; vrStyle(); vrInfo(); },
   home: () => homeToggle(), cc: () => ccToggle(), ccClose: () => { cc.element.hidden = true; }, homeClose: () => { home.element.hidden = true; },
   hTab: e => { const envs = e.dataset.t === 'envs'; q(home, '.apages').hidden = envs; q(home, '.pdots').hidden = envs; q(home, '.envgrid').hidden = !envs; home.element.querySelectorAll('.htabs [data-t]').forEach(b => b.classList.toggle('sel', b === e)); },
-  hPage: e => { const p = +e.dataset.p; home.element.querySelectorAll('.apage').forEach(g => { g.hidden = +g.dataset.p !== p; }); home.element.querySelectorAll('.pdots button').forEach(b => b.classList.toggle('on', b === e)); },
+  hPage: e => hPageSet(+e.dataset.p),
   clockHere: () => front(clock), infoHere: () => front(info),
   jarvis: () => { if (jv.on){ jvStop(); toast('Jarvis désactivé'); } else if (jvStart()){ jvWake('Dis « Jarvis » pour me réveiller'); toast('Jarvis écoute : dis « Jarvis »'); } jvPref = jv.on; try { localStorage.setItem('skvJarvis', jvPref ? '1' : ''); } catch {} ccSync(); },
   env: e => setWorld(e.dataset.e),
@@ -1358,7 +1358,7 @@ let keepDraw = false; try { keepDraw = localStorage.getItem('skv-keepdraw') === 
 const NAMED = {vid, info, clock, wx, web, kb, stocks, sp, ps, ps2, ps3, cc, home};
 for (const o of panels){
   if (/clockp|wxp|homep|ccp/.test(o.element.className)) continue;
-  o.element.insertAdjacentHTML('beforeend', '<div class="wch"><button class="cl" data-act="winClose" aria-label="Fermer">✕</button><div class="gb"></div><div class="sz"><button data-act="pSmall" aria-label="Plus petit">−</button><button data-act="pBig" aria-label="Plus grand">+</button></div></div><div class="rzc" data-act="rz" aria-label="Agrandir : glisse le coin"><svg viewBox="0 0 90 90" aria-hidden="true"><path class="a" d="M14 74Q74 74 74 14"/><path class="b" d="M14 72Q72 72 72 14"/></svg></div>');
+  o.element.insertAdjacentHTML('beforeend', '<div class="wch"><button class="cl" data-act="winClose" aria-label="Fermer">✕</button><div class="gb"></div></div><div class="rzc" data-act="rz" aria-label="Agrandir : glisse le coin"><svg viewBox="0 0 90 90" aria-hidden="true"><path class="a" d="M14 74Q74 74 74 14"/><path class="b" d="M14 72Q72 72 72 14"/></svg></div>');
 }
 let homeYaw = 0;
 const yawOf = v => Math.atan2(-v.x, -v.z);
@@ -1462,7 +1462,7 @@ function jvWake(text){ if (jv.st !== 'active') jvBeep(true); jv.st = 'active'; j
 function jvSleep(){ if (jv.st === 'active') jvBeep(false); jv.st = 'idle'; jv.reply = ''; }
 const WORLDS = [[/realite|reel|passthrough|camera|normal/, 'room', 'réalité'], [/espace|space|galaxie|etoile/, 'space', 'espace'], [/bureau|office|new york|gratte|tour/, 'office', 'bureau'],
   [/crepuscule|coucher/, 'dusk', 'crépuscule'], [/aurore|boreale/, 'aurora', 'aurore']];
-const APPKW = [[/youtube|video/, 'YouTube'], [/navigateur|internet|safari|google/, 'Navigateur'], [/spotify|musique/, 'Spotify'], [/plans?\b|carte|maps/, 'Plans'], [/clavier/, 'Clavier'], [/dessin|dessine/, 'Dessin'],
+const APPKW = [[/youtube|video/, 'YouTube'], [/navigateur|internet|safari|google/, 'Navigateur'], [/spotify|musique/, 'Spotify'], [/plans?\b|carte|maps/, 'Plans'], [/dessin|dessine/, 'Dessin'],
   [/ballon/, 'Ballons'], [/objet|3d/, 'Objets 3D'], [/meteo/, 'Météo'], [/instagram|insta\b/, 'Instagram'], [/twitter|\bx\b/, 'X'], [/bourse|action/, 'Bourse'], [/netflix|film|serie/, 'Netflix'],
   [/capture|photo|screenshot/, 'Capture'], [/ps5|playstation|console|\bpc\b|\bmac\b|ordinateur|ordi/, 'PC/MAC'], [/horloge|heure/, 'Horloge'], [/\baide\b/, 'Aide']];
 const SCRRE = /(?:ecran|screen)\s*(un|1|deux|2|trois|3)\b|\b(premier|deuxieme|second|troisieme)\s+ecran|nouvel ecran|autre ecran|ajoute.*ecran/;
@@ -1557,71 +1557,59 @@ function spaced(txt, x, y, sp){
   const w = [...txt].map(c => fx.measureText(c).width + sp), tot = w.reduce((a, b) => a + b, 0) - sp; let px = x - tot / 2;
   [...txt].forEach((c, i) => { fx.fillText(c, px + w[i] / 2 - sp / 2 + (i ? 0 : 0), y); px += w[i]; });
 }
-/* ---- Jarvis hologram, now a real 3D object: a glass orb with tilted colour rings, pinned in the room where you woke it ---- */
-const JV3 = {g: new THREE.Group(), rings: [], mats: [], inScene: false, rim: null, halo: null, orbU: {uA: {value: 0}}, lbl: null, lblText: '', R: 100};
-(function jv3Build(){
-  const R = JV3.R, g = JV3.g, fade = (m, base) => { m.transparent = true; JV3.mats.push([m, base]); return m; };
-  // glass orb: soft 3D shading lit from the viewer's side, bright glint, pale rim
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), new THREE.ShaderMaterial({
-    uniforms: JV3.orbU, transparent: true, depthWrite: false,
-    vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 vN; uniform float uA;
-      void main(){
-        vec3 n = normalize(vN); float f = pow(1.0 - max(n.z, 0.0), 2.4), t = clamp(0.5 - n.y * 0.5 + n.x * 0.12, 0.0, 1.0);
-        vec3 col = mix(vec3(0.10, 0.36, 0.96), vec3(0.50, 0.82, 1.0), t);
-        col += vec3(0.55, 0.85, 1.0) * pow(max(n.z, 0.0), 6.0) * 0.18;
-        vec3 L = normalize(vec3(-0.45, 0.6, 0.65)); float sp = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 36.0);
-        col = mix(col, vec3(0.92, 0.98, 1.0), f * 0.5) + sp * 0.85;
-        gl_FragColor = vec4(col, uA * (0.93 + f * 0.07));
-      }`}));
-  g.add(orb);
-  // white outline that always faces the viewer
-  const rim = new THREE.Mesh(new THREE.RingGeometry(R * 0.995, R * 1.03, 96), fade(new THREE.MeshBasicMaterial({color: 0xffffff, side: THREE.DoubleSide, depthTest: false}), .95));
-  g.add(rim); JV3.rim = rim;
-  // soft blue halo
-  const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hx2 = hc.getContext('2d'), hg = hx2.createRadialGradient(64, 64, 0, 64, 64, 64);
-  hg.addColorStop(0, 'rgba(120,200,255,.75)'); hg.addColorStop(.35, 'rgba(70,150,255,.28)'); hg.addColorStop(1, 'rgba(60,120,255,0)'); hx2.fillStyle = hg; hx2.fillRect(0, 0, 128, 128);
-  const halo = new THREE.Sprite(fade(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(hc), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false}), .8));
-  halo.scale.setScalar(R * 5.2); g.add(halo); JV3.halo = halo;
-  // gradient rings (green→blue, purple→orange, gold→green) at different tilts, plus a dashed one
-  const C = h => new THREE.Color(h);
-  const ring = (rad, arc, tube, c1, c2, rot, spin) => {
-    const geo = new THREE.TorusGeometry(rad, tube, 8, 180, arc), pos = geo.attributes.position, col = new Float32Array(pos.count * 3), a = C(c1), b = C(c2), tmp = new THREE.Color();
-    for (let i = 0; i < pos.count; i++){ let an = Math.atan2(pos.getY(i), pos.getX(i)); if (an < 0) an += 6.2832; tmp.copy(a).lerp(b, Math.min(1, an / arc)); col.set([tmp.r, tmp.g, tmp.b], i * 3); }
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const m = new THREE.Mesh(geo, fade(new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide}), .95)), h = new THREE.Group();
-    h.add(m); h.rotation.set(...rot); h.userData = {m, spin}; g.add(h); JV3.rings.push(h);
-  };
-  ring(R * 2.25, 5.0, 2.3, 0x4fe0a6, 0x2f6bff, [1.15, 0.2, 0], .5);
-  ring(R * 1.8, 4.2, 2.3, 0xa24dff, 0xff8a5c, [0.35, 0.7, 0], -.7);
-  ring(R * 2.75, 2.3, 2.3, 0xf2c14e, 0x59d99a, [-0.55, -0.9, 0], .35);
-  const dash = new THREE.Group(); const dm = fade(new THREE.MeshBasicMaterial({color: 0x44d6a8}), .9);
-  for (let i = 0; i < 40; i++){ const sg = new THREE.Mesh(new THREE.TorusGeometry(R * 1.38, 1.8, 6, 8, 0.09), dm); sg.rotation.z = i / 40 * 6.2832; dash.add(sg); }
-  dash.rotation.set(1.45, 0.1, 0); dash.userData = {spin: .25}; g.add(dash); JV3.rings.push(dash);
-  // label pinned under the orb
-  const el = document.createElement('div'); el.className = 'jvlbl'; el.hidden = true; el.innerHTML = '<b>J.A.R.V.I.S</b><span></span>';
-  const lo = new CSS3DObject(el); scene.add(lo); JV3.lbl = lo;
-})();
+/* ---- Jarvis: flat glass orb with colour rings, and a voice pill at the bottom (2D, centred on the screen) ---- */
+function rrect(x, y, w, h, r){ fx.beginPath(); fx.moveTo(x + r, y); fx.arcTo(x + w, y, x + w, y + h, r); fx.arcTo(x + w, y + h, x, y + h, r); fx.arcTo(x, y + h, x, y, r); fx.arcTo(x, y, x + w, y, r); fx.closePath(); }
+function ringArc(cx, cy, r, a0, a1, c0, c1, lw){
+  const n = 44, L = (p, q2, u) => Math.round(p + (q2 - p) * u);
+  fx.lineWidth = lw; fx.lineCap = 'round';
+  for (let i = 0; i < n; i++){
+    const u = i / n, an0 = a0 + (a1 - a0) * u, an1 = a0 + (a1 - a0) * (i + 1.4) / n;
+    fx.strokeStyle = `rgb(${L(c0[0], c1[0], u)},${L(c0[1], c1[1], u)},${L(c0[2], c1[2], u)})`;
+    fx.beginPath(); fx.arc(cx, cy, r, an0, an1); fx.stroke();
+  }
+}
 function drawJarvis(dt, t){
-  const on = jv.on && jv.st === 'active', g = JV3.g, R = JV3.R, lbl = JV3.lbl;
+  const on = jv.on && jv.st === 'active';
   jv.k += ((on ? 1 : 0) - jv.k) * Math.min(1, dt * (on ? 4 : 5));
   if (on && performance.now() - jv.heard > (jv.reply ? 4500 : 8000)) jvSleep();
-  const k = jv.k;
-  if (k > .01 && !JV3.inScene){   // appear in front of you, then stay put in the room
-    const dist = 1000 * lensZ; g.position.copy(fwd()).multiplyScalar(dist);
-    lbl.position.copy(g.position).add(new THREE.Vector3(0, -R * 2.9 * lensZ, 0)); lbl.lookAt(0, 0, 0); lbl.scale.setScalar(lensZ);
-    glScene.add(g); lbl.element.hidden = false; JV3.inScene = true;
-  }
-  if (k <= .01){ if (JV3.inScene){ glScene.remove(g); lbl.element.hidden = true; JV3.inScene = false; } return; }
-  const speak = performance.now() - jv.heard < 1500, pulse = 1 + .035 * Math.sin(t * 3) + (speak ? .03 * Math.sin(t * 15) : 0);
-  g.scale.setScalar(lensZ * (.15 + .85 * easeBack(Math.min(1, k))) * pulse);
-  JV3.orbU.uA.value = Math.min(1, k * 1.5);
-  for (const [m, base] of JV3.mats) m.opacity = base * Math.min(1, k * 1.5);
-  JV3.rim.lookAt(camera.position);
-  for (const h of JV3.rings){ const sp = h.userData.spin; if (h.userData.m) h.userData.m.rotation.z += dt * sp; else h.rotation.z += dt * sp; }
-  const txt = (jv.reply || jv.text || ''), sub = txt.length > 44 ? txt.slice(0, 43) + '…' : txt, s2 = lbl.element.lastChild;
-  if (JV3.lblText !== sub){ JV3.lblText = sub; s2.textContent = sub; }
-  lbl.element.style.opacity = Math.min(1, k * 1.5);
+  const k = jv.k; if (k < .01) return;
+  const speak = performance.now() - jv.heard < 1500, D = Math.PI / 180;
+  const cx = W / 2, cy = H * (vr ? .46 : .42), R = Math.min(W, H) * (W > H ? .125 : .15) * (.4 + .6 * easeBack(Math.min(1, k)));
+  const pulse = 1 + .03 * Math.sin(t * 3) + (speak ? .035 * Math.sin(t * 15) : 0), r = R * pulse;
+  fx.save(); fx.globalAlpha = Math.min(1, k * 1.5);
+  let g = fx.createRadialGradient(cx, cy, r * .5, cx, cy, r * 3.2); g.addColorStop(0, 'rgba(120,190,255,.42)'); g.addColorStop(1, 'rgba(120,190,255,0)');
+  fx.fillStyle = g; fx.beginPath(); fx.arc(cx, cy, r * 3.2, 0, 6.283); fx.fill();
+  const lw = Math.max(2, R * .035);
+  ringArc(cx, cy, R * 2.6, (200 + t * 5) * D, (335 + t * 5) * D, [242, 193, 78], [246, 205, 110], lw);
+  ringArc(cx, cy, R * 2.15, (205 - t * 7) * D, (445 - t * 7) * D, [162, 77, 255], [255, 138, 92], lw);
+  ringArc(cx, cy, R * 2.4, (120 + t * 4) * D, (410 + t * 4) * D, [79, 224, 166], [47, 107, 255], lw);
+  fx.save(); fx.setLineDash([R * .1, R * .13]); fx.lineDashOffset = -t * R * .2; fx.strokeStyle = 'rgba(68,214,168,.9)'; fx.lineWidth = Math.max(1.5, R * .02);
+  fx.beginPath(); fx.arc(cx, cy, R * 1.45, 0, 6.283); fx.stroke(); fx.restore();
+  // glass sphere
+  g = fx.createRadialGradient(cx - r * .3, cy - r * .35, r * .05, cx, cy + r * .1, r * 1.05);
+  g.addColorStop(0, '#e4f5ff'); g.addColorStop(.22, '#92d3ff'); g.addColorStop(.6, '#3f8cff'); g.addColorStop(1, '#1f55d8');
+  fx.fillStyle = g; fx.beginPath(); fx.arc(cx, cy, r, 0, 6.283); fx.fill();
+  fx.save(); fx.beginPath(); fx.arc(cx, cy, r, 0, 6.283); fx.clip();
+  g = fx.createRadialGradient(cx, cy + r * .75, 0, cx, cy + r * .75, r * .9); g.addColorStop(0, 'rgba(150,240,255,.75)'); g.addColorStop(1, 'rgba(150,240,255,0)');
+  fx.fillStyle = g; fx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  g = fx.createRadialGradient(cx - r * .38, cy - r * .5, 0, cx - r * .38, cy - r * .5, r * .32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  fx.fillStyle = g; fx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  fx.restore();
+  fx.strokeStyle = 'rgba(255,255,255,.95)'; fx.lineWidth = Math.max(3, R * .05); fx.beginPath(); fx.arc(cx, cy, r, 0, 6.283); fx.stroke();
+  // voice pill
+  const ph = Math.max(46, Math.min(H * .1, 70)), pw = Math.min(W * .92, 760), px = cx - pw / 2, py = H - ph - (vr ? 26 : 112);
+  fx.save(); fx.shadowColor = 'rgba(0,0,0,.3)'; fx.shadowBlur = 18; fx.shadowOffsetY = 6; fx.fillStyle = 'rgba(255,255,255,.94)'; rrect(px, py, pw, ph, ph / 2); fx.fill(); fx.restore();
+  const oy = py + ph / 2, orr = ph * .3, ox = px + ph * .6;
+  g = fx.createRadialGradient(ox - orr * .3, oy - orr * .35, 0, ox, oy, orr); g.addColorStop(0, '#e4f5ff'); g.addColorStop(.5, '#4f9cff'); g.addColorStop(1, '#2457de');
+  fx.fillStyle = g; fx.beginPath(); fx.arc(ox, oy, orr, 0, 6.283); fx.fill();
+  fx.lineWidth = 2; fx.strokeStyle = '#a24dff'; fx.beginPath(); fx.arc(ox, oy, orr * 1.35, -2.6, .4); fx.stroke(); fx.strokeStyle = '#4fe0a6'; fx.beginPath(); fx.arc(ox, oy, orr * 1.35, .6, 3.4); fx.stroke();
+  const txt = jv.reply || jv.text || 'Je t\u2019écoute', fs = Math.max(13, ph * .3); fx.font = `600 ${fs}px -apple-system,system-ui,sans-serif`;
+  let tw = Math.min(fx.measureText(txt).width, pw * .5), dx0 = ox + orr * 2, dx1 = px + pw - ph * .5 - tw - 14;
+  fx.fillStyle = '#8aa6d6'; for (let x = dx0, i = 0; x < dx1; x += 9, i++){ const amp = (speak ? 5 : 1.5) * Math.sin(i * .55 + t * 7); fx.globalAlpha = Math.min(1, k * 1.5) * (.45 + .45 * Math.abs(Math.sin(i * .2 + t * 2))); fx.beginPath(); fx.arc(x, oy + amp, 2, 0, 6.283); fx.fill(); }
+  fx.globalAlpha = Math.min(1, k * 1.5); fx.fillStyle = '#1b2a3d'; fx.textAlign = 'right'; fx.textBaseline = 'middle';
+  let shown = txt; while (shown.length > 3 && fx.measureText(shown).width > pw * .5) shown = shown.slice(0, -2); if (shown !== txt) shown += '…';
+  fx.fillText(shown, px + pw - ph * .5, oy + 1);
+  fx.restore();
 }
 
 /* ---------- main loop ---------- */
